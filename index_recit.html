@@ -1,0 +1,2673 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mue minérale</title>
+<!-- Pas d'icône d'onglet : on évite la requête favicon.ico qui revient en 404 -->
+<link rel="icon" href="data:,">
+<meta name="description" content="Atlas fictif, 2076. Huit reptiles dont la mue ne tombe plus et se change en pierre, racontés au défilement.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script>
+/* L'ouverture couvre la page dès le premier affichage (?intro=0 pour la sauter).
+   Si le script principal ne démarre pas, le voile se retire seul. */
+if (!/[?&]intro=0/.test(location.search)) {
+  document.documentElement.classList.add('intro-on');
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';   // l'ouverture se pose toujours sur la vitrine
+  setTimeout(function () { if (!window.ouverturePartie) document.documentElement.classList.remove('intro-on'); }, 5000);
+}
+/* Les blocs marqués data-rev attendent leur apparition au défilement, sauf si moins d'animations sont demandées */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('anim-on');
+  setTimeout(function () { if (!window.apparitionsPretes) document.documentElement.classList.remove('anim-on'); }, 5000);
+}
+</script>
+<style>
+/* Un récit au défilement, imprimé à l'encre bleue.
+   Le spécimen reste fixe et fond d'un chapitre à l'autre, comme une mue.
+   Tout est en bleu sur papier, ou en papier sur bleu. Les gravures sont dans le bleu exact du site,
+   --encre, rgb(28 99 228) : une seule couleur, tout le trait dans la transparence. */
+:root {
+  color-scheme: light;
+  --encre: #1C63E4;
+  --papier: #F5F5F3;
+  --fond: var(--papier);
+  --trait: var(--encre);
+  --texte: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --courbe: cubic-bezier(.22, 1, .36, 1);
+  --rapide: .15s; --moyen: .4s; --lent: .8s;
+  --bord: clamp(16px, 2.5vw, 32px);
+  --tete: 56px;
+  /* Une seule grille pour tout le site : 12 colonnes, gouttière de 24 px.
+     À droite, une marge de 32 px garde la place de la jauge de strates.
+     Le texte occupe les colonnes 1 à 4, la planche du spécimen les colonnes 6 à 12, toujours au même endroit. */
+  --gout: 24px;
+  --rail: 32px;
+  --larg: calc(100vw - 2 * var(--bord) - var(--rail));
+  --col: calc((var(--larg) - 11 * var(--gout)) / 12);
+  --zone-l: calc(7 * var(--col) + 6 * var(--gout));
+  --texte-l: calc(4 * var(--col) + 3 * var(--gout));
+  /* Les tailles du texte : 12 (mono), 14, 16, 20, 24, et deux tailles d'affiche */
+  --t-mono: 12px; --t-ui: 14px; --t-corps: 16px; --t-lead: 20px; --t-titre: 24px;
+  --t-grand: clamp(48px, 6vw, 104px);
+  --t-chiffre: clamp(72px, min(12vw, 18vh), 200px);   /* bornée par la hauteur : sur un écran bas, le chiffre ne touche pas la fiche */
+}
+body[data-fond="encre"] { --fond: var(--encre); --trait: var(--papier); }
+/* Une section bleue (la page de fin) peint son propre fond : elle monte comme une feuille par-dessus le papier,
+   et la page ne vire au bleu (en-tête compris) qu'une fois la section d'avant sortie de l'écran */
+main > section[data-fond="encre"] { --fond: var(--encre); --trait: var(--papier); background: var(--fond); color: var(--trait); }
+
+* { box-sizing: border-box; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--trait);
+  font: 400 16px/1.45 var(--texte);
+  -webkit-font-smoothing: antialiased;
+  /* Court : le fond vire quand le bord de la page bleue passe sous l'en-tête. Un fondu long croisait
+     le texte et le fond à la même couleur, et l'en-tête s'effaçait un instant */
+  transition: background-color var(--rapide) var(--courbe), color var(--rapide) var(--courbe);
+}
+h1, h2, h3, p, dl, dd, figure, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.mono { font-family: var(--mono); font-size: var(--t-mono); line-height: 16px; letter-spacing: 0; font-weight: 400; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.filtres { position: absolute; width: 0; height: 0; }
+
+/* En-tête : le nom, le titre de l'atlas, le chapitre en cours */
+.tete {
+  position: fixed; inset: 0 0 auto; z-index: 20;
+  height: var(--tete);
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 0 var(--bord);
+  font-size: var(--t-ui); line-height: 20px; font-weight: 500;
+  background: var(--fond);
+  transition: background-color var(--rapide) var(--courbe);
+}
+.tete a { text-decoration: none; }
+.tete .milieu { text-align: center; }
+.tete .droite { justify-self: end; display: flex; gap: 16px; align-items: center; }
+.tete .lien { min-height: 32px; }
+.tete .etat { font-variant-numeric: tabular-nums; }
+/* L'interrupteur entre l'atlas et le laboratoire : les deux versions côte à côte dans un même cadre, celle où l'on est pleine */
+.bascule { display: inline-flex; height: 32px; border: 1px solid currentColor; border-radius: 8px; overflow: hidden; }
+.bascule > * { display: inline-flex; align-items: center; padding: 0 12px; text-decoration: none; white-space: nowrap; transition: background-color var(--rapide) var(--courbe); }
+.bascule a:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.bascule a:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+.bascule [aria-current="page"] { background: var(--trait); color: var(--fond); }
+/* Les boutons d'action : encadrés d'un filet, coins de 8 px comme les choix de l'échelle.
+   Au survol, un voile de leur propre couleur ; ils marchent sur le papier comme sur le bleu. */
+.lien {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 32px; padding: 0 12px;
+  border: 1px solid currentColor; border-radius: 8px;
+  font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap;
+  transition: background-color var(--rapide) var(--courbe);
+}
+.lien:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+
+/* La scène fixe : un seul spécimen à la fois */
+.scene { position: fixed; inset: 0; z-index: 1; pointer-events: none; transition: opacity .4s var(--courbe); }
+body[data-scene="off"] .scene { opacity: 0; }
+.zone {
+  position: absolute;
+  top: calc(var(--tete) + 32px); bottom: 48px;
+  right: calc(var(--bord) + var(--rail));
+  width: var(--zone-l);
+}
+.encre { position: absolute; inset: 0; }
+.couche { position: absolute; opacity: 0; max-width: none; user-select: none; -webkit-user-drag: none; transition: filter .4s var(--courbe); }
+/* Le spécimen : la gravure d'origine telle quelle, passée en papier sur le fond bleu.
+   Tout le trait est dans la transparence, le changement de couleur n'en perd aucun. */
+body[data-fond="encre"] .couche { filter: brightness(0) invert(.96); }
+/* L'encre de la mue, posée au-dessus des images, vide au repos */
+.toile { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Traits de coupe aux quatre coins, comme sur une feuille à massicoter */
+.coupe { position: absolute; width: 16px; height: 16px; }
+.coupe.hg { left: 0; top: 0; border-left: 1px solid; border-top: 1px solid; }
+.coupe.hd { right: 0; top: 0; border-right: 1px solid; border-top: 1px solid; }
+.coupe.bg { left: 0; bottom: 0; border-left: 1px solid; border-bottom: 1px solid; }
+.coupe.bd { right: 0; bottom: 0; border-right: 1px solid; border-bottom: 1px solid; }
+.fig { position: absolute; left: 24px; top: 0; transition: opacity .2s var(--courbe); }
+.echelle { position: absolute; display: grid; gap: 4px; justify-items: end; transition: opacity .2s var(--courbe); }
+.echelle .barre { display: block; height: 6px; border: 1px solid; border-top: 0; }
+.traits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.traits path { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 1; }
+.traits circle { fill: var(--fond); stroke: currentColor; stroke-width: 1.5; transition: fill .4s var(--courbe); }
+/* Les étiquettes du spécimen sont des boutons : encadrées comme les autres boutons d'action (filet de 1 px,
+   coins de 8 px), un peu plus basses (28 px) pour rester légères sur la gravure. Le fond papier masque le trait dessous ;
+   le trait de rappel arrive au bord du cadre. */
+.etiq {
+  position: absolute; transform: translate(0, -50%);
+  display: inline-flex; align-items: center;
+  height: 28px; padding: 0 10px; white-space: nowrap;
+  border: 1px solid currentColor; border-radius: 8px;
+  background: var(--fond);
+  transition: background-color var(--rapide) var(--courbe);
+}
+.etiq.g { transform: translate(-100%, -50%); }
+/* Les parties signalées s'ouvrent : un clic zoome dessus, puis une vue détaillée prend le relais.
+   La scène reste transparente aux clics ; seuls les étiquettes et leurs points les reçoivent. */
+button.etiq { pointer-events: auto; cursor: zoom-in; text-align: left; }
+button.etiq:hover { background: color-mix(in srgb, currentColor 12%, var(--fond)); }
+button.etiq:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.traits circle { pointer-events: auto; cursor: zoom-in; }
+body[data-scene="off"] button.etiq, body[data-scene="off"] .traits circle { pointer-events: none; }
+/* Le texte des chapitres passe au-dessus de la scène : son cadre laisse passer les clics, pas son contenu */
+main, .chap, .chap .cadre { pointer-events: none; }
+main > .ouvert, .chap .cadre > * { pointer-events: auto; }
+body.detail-ouvert .scene { z-index: 15; }
+body.detail-ouvert .zone { overflow: hidden; overflow: clip; }   /* la gravure grossie reste dans son cadre ; clip : le cadre ne peut pas défiler de travers */
+.zone .coupe { z-index: 5; }
+.detail {
+  position: absolute; inset: 0; z-index: 4;
+  display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 20px;
+  padding: 32px 24px 24px;
+  background: var(--fond); pointer-events: auto;
+  transition: background-color .4s var(--courbe);
+}
+.detail[hidden] { display: none; }
+.detail.sans-image { background: transparent; }
+.detail.sans-image .detail-fig img { visibility: hidden; }
+.detail.sans-image .detail-texte { background: var(--fond); padding-top: 16px; }
+.detail-fig { position: relative; min-height: 0; cursor: zoom-out; }
+/* La vue détaillée est comme les gravures : une seule couleur, le bleu exact du site, tout le trait dans la transparence.
+   Elle se pose donc telle quelle sur le papier ; sur le fond bleu, elle passe en papier, comme les gravures. */
+.detail-fig img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
+body[data-fond="encre"] .detail-fig img { filter: brightness(0) invert(.96); }
+.detail-texte { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 40px; align-items: start; }
+.detail-texte .mono { grid-column: 1 / -1; }
+.detail-titre { font-size: var(--t-titre); line-height: 32px; font-weight: 500; }
+.detail-desc { grid-column: 1; font-size: var(--t-corps); line-height: 24px; max-width: 36rem; }
+.detail-nav { grid-column: 2; grid-row: 2 / span 2; display: grid; gap: 8px; justify-items: end; font-size: var(--t-ui); line-height: 20px; }
+.detail-nav span { margin-bottom: 4px; }
+.detail-nav .fermer { margin-top: 12px; }
+/* La croix : en haut à droite du zoom, toujours au même endroit, pour revenir à l'animal.
+   Même DA que les boutons d'action : filet de 1 px, coins de 8 px, 32 px, voile au survol. */
+.detail-croix {
+  position: absolute; top: 16px; right: 24px; z-index: 1;
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border: 1px solid currentColor; border-radius: 8px;
+  background: var(--fond); cursor: pointer;
+  transition: background-color var(--rapide) var(--courbe);
+}
+.detail-croix:hover { background: color-mix(in srgb, currentColor 12%, var(--fond)); }
+.detail-croix:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.detail-croix svg { display: block; width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+/* L'évolution : au-dessus de la planche, un bouton. Il ouvre un encart posé sur la planche, avec la vidéo de la mue
+   et une frise qui la suit. La planche s'efface derrière un voile de papier : on reste dans le chapitre du spécimen.
+   L'encart reprend la DA des boutons : filet de 1 px de la couleur du texte, coins arrondis, fond papier. */
+.evo { position: absolute; right: 24px; top: 0; z-index: 6; pointer-events: auto; }
+.evo[hidden] { display: none; }
+body[data-scene="off"] .evo, body.detail-ouvert .evo, .zone.evo-ouvert .evo { visibility: hidden !important; pointer-events: none; }
+.evo-voir { white-space: nowrap; }
+.evo-voile { position: absolute; inset: 0; z-index: 7; background: color-mix(in srgb, var(--fond) 88%, transparent); pointer-events: auto; cursor: zoom-out; }
+.evo-carte {
+  position: absolute; inset: 0; z-index: 8; margin: auto;
+  width: min(640px, calc(100% - 48px)); height: fit-content;
+  display: grid; gap: 12px; padding: 16px;
+  background: var(--fond); border: 1px solid currentColor; border-radius: 12px;
+  pointer-events: auto;
+}
+.evo-voile[hidden], .evo-carte[hidden] { display: none; }
+.evo-haut { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; }
+.evo-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evo-actions { display: flex; gap: 8px; flex: none; }
+.evo-actions .lien[hidden] { display: none; }   /* .lien est en inline-flex : sans cette règle, « Revoir » resterait visible */
+/* La vidéo a déjà le papier du site : elle se fond dans l'encart, sans bord */
+.evo-video { display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; background: var(--fond); }
+.evo-frise { display: grid; gap: 8px; }
+.evo-etapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.evo-etapes li { color: color-mix(in srgb, currentColor 40%, transparent); transition: color var(--moyen) var(--courbe); }
+.evo-etapes li:nth-child(2) { text-align: center; }
+.evo-etapes li:nth-child(3) { text-align: right; }
+.evo-etapes li.actif { color: currentColor; }
+.evo-barre { position: relative; height: 1px; background: color-mix(in srgb, currentColor 25%, transparent); }
+.evo-plein { position: absolute; inset: 0; background: currentColor; transform-origin: left; transform: scaleX(0); }
+.evo-compte { justify-self: end; font-variant-numeric: tabular-nums; }
+/* La légende de la figure laisse la place au lien : une ligne, coupée si la zone est étroite */
+.zone.a-evo .fig { max-width: calc(100% - 48px - 176px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Les vues du spécimen : sous la planche, à gauche, alignées sur la légende. Les mêmes boutons que les choix
+   de l'échelle (filet de 1 px, coins de 8 px), à la hauteur des boutons d'action ; la vue affichée est pleine.
+   Masquées pendant le zoom et la vidéo ; hors des chapitres, elles sortent aussi du clavier une fois la scène éteinte. */
+.vues { position: absolute; left: 24px; bottom: 0; z-index: 6; display: flex; gap: 8px; pointer-events: auto; transition: visibility 0s; }
+.vues[hidden] { display: none; }
+body[data-scene="off"] .vues { visibility: hidden; pointer-events: none; transition: visibility 0s .4s; }
+body.detail-ouvert .vues, .zone.evo-ouvert .vues { visibility: hidden; pointer-events: none; }
+.vues button {
+  height: 32px; padding: 0 12px; border: 1px solid; border-radius: 8px;
+  line-height: 30px; white-space: nowrap;
+  transition: background-color var(--rapide) var(--courbe), color var(--rapide) var(--courbe);
+}
+.vues button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.vues button[aria-pressed="true"] { background: var(--trait); color: var(--fond); }
+.vues button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* La jauge de strates : une carotte d'un trait par strate, jusqu'au spécimen le plus chargé, la plus ancienne en bas */
+.jauge {
+  position: fixed; right: 12px; top: 50%; z-index: 3;
+  transform: translateY(-50%);
+  display: grid; justify-items: end; gap: 8px;
+  transition: opacity .4s var(--courbe);
+}
+body[data-scene="off"] .jauge { opacity: 0; }
+.jauge ol { display: flex; flex-direction: column-reverse; gap: 2px; }
+.jauge li {
+  width: 16px; height: 2px; background: currentColor;
+  opacity: .22; transform: scaleX(.5); transform-origin: right;
+  transition: opacity .3s var(--courbe), transform .3s var(--courbe);
+  transition-delay: calc(var(--i) * 12ms);
+}
+.jauge li.plein { opacity: 1; transform: none; }
+.jauge .mono { writing-mode: vertical-rl; transform: rotate(180deg); font-variant-numeric: tabular-nums; }
+
+/* Les chapitres */
+main { position: relative; z-index: 2; }
+.chap { position: relative; height: 200vh; }
+.cadre {
+  position: sticky; top: 0;
+  height: 100vh; height: 100svh;
+  display: grid; grid-template-rows: auto 1fr auto;
+  padding: calc(var(--tete) + 40px) var(--bord) 40px;
+}
+.texte { width: var(--texte-l); display: grid; gap: 16px; align-content: start; }
+.texte .mono { margin-bottom: 4px; }
+.lead { font-size: var(--t-lead); line-height: 28px; font-weight: 500; }
+.suite { font-size: var(--t-corps); line-height: 24px; }
+.chiffre-bloc { grid-row: 3; width: calc(5 * var(--col) + 4 * var(--gout)); }
+.chiffre {
+  font-size: var(--t-chiffre); line-height: .84; font-weight: 500;
+  letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  filter: url(#bave-texte);
+}
+.fiche { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; padding-top: 12px; margin-top: 8px; border-top: 1px solid; }
+.fiche dt { margin-bottom: 4px; }
+.fiche dd { font-size: var(--t-corps); line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chiffre .unite { font-size: .3em; letter-spacing: -.01em; margin-left: .14em; }
+.chiffre-legende { margin-top: 20px; font-size: var(--t-lead); line-height: 28px; font-weight: 500; max-width: 22rem; }
+.chiffre-bloc .mono { margin-top: 12px; }
+
+/* Ouverture : le titre naît de l'encre en plein écran, puis fond et laisse l'accueil.
+   Le voile couvre la page dès le premier affichage (classe posée dans l'en-tête). */
+.intro { display: none; }
+html.intro-on { overflow: hidden; }
+html.intro-on .intro {
+  display: block; position: fixed; inset: 0; z-index: 40;
+  background: var(--encre); color: var(--papier);
+}
+.intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-pied {
+  position: absolute; left: var(--bord); right: var(--bord); bottom: 20px;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  opacity: 0;
+}
+
+/* Accueil : la définition, avant les spécimens */
+.accueil { display: grid; align-content: center; }
+.acc { display: grid; gap: 20px; justify-items: start; }
+.acc-mot { margin-top: 8px; font-size: var(--t-chiffre); line-height: .86; font-weight: 500; letter-spacing: -.045em; filter: url(#bave-texte); }
+.acc-def { max-width: 34ch; font-size: var(--t-titre); line-height: 32px; font-weight: 500; }
+.acc .suite { max-width: 34ch; }
+
+/* Vitrine : la première page. Le titre, les noms, puis les huit spécimens sur un carrousel en perspective,
+   vu depuis le centre d'un cylindre : les cartes du milieu sont loin, celles des bords tout près. */
+main > .vitrine { pointer-events: auto; }
+.vitrine {
+  position: relative; height: 100vh; height: 100svh; min-height: 540px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+  padding: var(--tete) 0 52px;
+  overflow: hidden;
+}
+.vitrine-titre {
+  font-size: clamp(48px, min(7vw, 11vh), 128px); line-height: .86; font-weight: 500;
+  letter-spacing: -.045em; text-align: center;
+  filter: url(#bave-texte);
+}
+.vitrine-titre span { display: block; }
+.vitrine-scene { width: 100%; }
+/* Chaque nom suit le haut de sa carte (hauteur réglée par le script) */
+.noms { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.noms li { position: absolute; left: 50%; top: 50%; pointer-events: auto; }
+.noms button { display: grid; justify-items: center; gap: 2px; font-size: var(--t-ui); line-height: 20px; font-weight: 500; white-space: nowrap; }
+.noms .t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: transparent; transition: text-decoration-color .15s var(--courbe); }
+.noms button:hover .t, .noms button:focus-visible .t, .noms button[aria-current="true"] .t { text-decoration-color: currentColor; }
+.noms button[aria-current="true"] .t { text-decoration-thickness: 2px; }
+.carrousel { position: relative; height: 360px; overflow: hidden; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.carrousel.tire { cursor: grabbing; }
+.anneau { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+.carte {
+  position: absolute; left: 0; top: 0;
+  border-radius: 4px; overflow: hidden;
+  background: #EAEEF5; background: color-mix(in srgb, var(--encre) 6%, var(--papier));
+  backface-visibility: hidden;
+  outline: 2px solid transparent; outline-offset: 8px; transition: outline-color var(--rapide) var(--courbe);
+}
+/* Les traits de coupe aux quatre coins, comme le cadre du spécimen */
+.carte::after {
+  content: ""; position: absolute; inset: 16px; pointer-events: none;
+  --c: var(--encre);
+  background:
+    linear-gradient(var(--c) 0 0) left top / 16px 1px, linear-gradient(var(--c) 0 0) left top / 1px 16px,
+    linear-gradient(var(--c) 0 0) right top / 16px 1px, linear-gradient(var(--c) 0 0) right top / 1px 16px,
+    linear-gradient(var(--c) 0 0) left bottom / 16px 1px, linear-gradient(var(--c) 0 0) left bottom / 1px 16px,
+    linear-gradient(var(--c) 0 0) right bottom / 16px 1px, linear-gradient(var(--c) 0 0) right bottom / 1px 16px;
+  background-repeat: no-repeat;
+}
+.carte.vise { outline-color: var(--encre); }
+.carte img { position: absolute; left: 9%; top: 12%; width: 82%; height: 76%; object-fit: contain; -webkit-user-drag: none; pointer-events: none; }
+.vitrine-pied { position: absolute; left: var(--bord); right: var(--bord); bottom: 20px; text-align: center; }
+
+/* Sections ouvertes, sans spécimen */
+.ouvert { position: relative; min-height: 100vh; padding: calc(var(--tete) + 72px) calc(var(--bord) + var(--rail)) 96px var(--bord); }
+#c09, #c10 { display: grid; align-content: center; }
+.grand-titre {
+  font-size: var(--t-grand); line-height: .92; font-weight: 500;
+  letter-spacing: -.04em;
+  filter: url(#bave-texte);
+}
+/* Deux colonnes calées sur la grille : colonnes 1 à 5, puis 6 à 12, au droit de la planche des chapitres */
+.deux-col, .entete { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px var(--gout); align-items: start; }
+.deux-col > :first-child, .entete > :first-child { grid-column: 1 / span 5; }
+.deux-col > :last-child, .entete > :last-child { grid-column: 6 / -1; }
+.entete { align-items: end; margin-bottom: 56px; }
+.entete .lead { max-width: 36rem; }
+.mono + .grand-titre { margin-top: 16px; }
+
+.questions { display: grid; gap: 32px; }
+.questions li { display: grid; grid-template-columns: 48px 1fr; gap: 4px 16px; padding-top: 16px; border-top: 1px solid; }
+.questions .mono { grid-row: span 2; padding-top: 4px; }
+.questions h3 { font-size: var(--t-titre); line-height: 32px; font-weight: 500; }
+.questions p { font-size: var(--t-corps); line-height: 24px; max-width: 34rem; }
+.statut { margin-top: 24px; font-size: var(--t-corps); line-height: 24px; }
+
+.stades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gout); margin-bottom: 96px; }
+.stades-espece { margin-bottom: 16px; }
+.stades-bloc { margin-top: 120px; padding-top: 24px; border-top: 1px solid; }
+.stades-bloc .entete { margin-bottom: 40px; }
+.entete-texte { display: grid; gap: 16px; justify-items: start; }
+.stades-bloc .stades { margin-bottom: 0; }
+.stades li { display: grid; gap: 8px; align-content: start; }
+.vignette { position: relative; aspect-ratio: 3 / 2; margin-bottom: 12px; background: color-mix(in srgb, var(--encre) 4%, var(--papier)); }
+.vignette::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  --c: currentColor;
+  background:
+    linear-gradient(var(--c) 0 0) left top / 16px 1px, linear-gradient(var(--c) 0 0) left top / 1px 16px,
+    linear-gradient(var(--c) 0 0) right top / 16px 1px, linear-gradient(var(--c) 0 0) right top / 1px 16px,
+    linear-gradient(var(--c) 0 0) left bottom / 16px 1px, linear-gradient(var(--c) 0 0) left bottom / 1px 16px,
+    linear-gradient(var(--c) 0 0) right bottom / 16px 1px, linear-gradient(var(--c) 0 0) right bottom / 1px 16px;
+  background-repeat: no-repeat;
+}
+.vignette img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
+.stade-nom { font-size: var(--t-titre); line-height: 32px; font-weight: 500; }
+.stades .suite { max-width: 30rem; }
+.liste { display: grid; margin-top: 16px; border-top: 1px solid; }
+.liste li { padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: var(--t-corps); line-height: 24px; }
+.stades-suite .lead { margin-top: 16px; max-width: 36rem; }
+.repartition { display: grid; gap: 12px; margin-top: 40px; }
+.barre-pile { display: flex; height: 40px; border: 1px solid; }
+.barre-pile span { display: block; height: 100%; transform-origin: left; }
+.barre-pile span + span { border-left: 1px solid; }
+.barre-pile .jeune { flex: 1; }
+.barre-pile .inter { flex: 2; background: repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 6px); }
+.barre-pile .adulte { flex: 5; background: currentColor; }
+.repartition ul { display: flex; gap: 24px; font-size: var(--t-corps); line-height: 24px; }
+.repartition ul b { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* Échelle : le spécimen à côté d'un humain, et une autre espèce au choix */
+.ech-commandes { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px var(--gout); align-items: start; margin-bottom: 32px; }
+.ech-commandes > :first-child { grid-column: 1 / span 5; }
+.ech-commandes > :last-child { grid-column: 6 / span 5; }
+.ech-bloc { display: grid; gap: 12px; }
+.ech-choix { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ech-choix button {
+  height: 40px; padding: 0 12px; border: 1px solid; border-radius: 8px;
+  font-size: 14px; line-height: 38px; font-weight: 500; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color .15s var(--courbe), color .15s var(--courbe);
+}
+.ech-choix button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.ech-choix button[aria-pressed="true"] { background: var(--trait); color: var(--fond); }
+.ech-recherche { position: relative; }
+.ech-recherche input {
+  width: 100%; height: 48px; padding: 0 88px 0 16px; margin: 0;
+  border: 1px solid; border-radius: 8px; background: var(--fond); color: inherit;
+  font: 500 var(--t-corps)/1 var(--texte); -webkit-appearance: none; appearance: none;
+}
+.ech-recherche input::placeholder { color: color-mix(in srgb, currentColor 45%, transparent); opacity: 1; }
+.ech-recherche input::-webkit-search-cancel-button { display: none; }
+.ech-recherche input:focus-visible { outline-offset: 2px; }
+.ech-effacer { position: absolute; right: 8px; top: 8px; font-size: var(--t-ui); }
+.ech-sugg {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+  display: grid; padding: 4px; border: 1px solid; border-radius: 8px; background: var(--fond);
+}
+.ech-sugg[hidden] { display: none; }
+.ech-sugg li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding: 8px 12px; border-radius: 4px; cursor: pointer;
+  font-size: 16px; line-height: 22px;
+}
+.ech-sugg li b { font-weight: 600; }
+.ech-sugg li .mono { flex: none; }
+.ech-sugg li[aria-selected="true"], .ech-sugg li:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.ech-sugg li.vide { cursor: default; background: none; font-size: var(--t-ui); }
+.ech-scene { position: relative; height: clamp(380px, 58vh, 620px); border-top: 1px solid; overflow: hidden; }
+.ech-ligne { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed color-mix(in srgb, currentColor 30%, transparent); }
+.ech-ligne span { position: absolute; left: 0; bottom: 4px; font-variant-numeric: tabular-nums; }
+.ech-sol { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid; }
+.ech-item { position: absolute; transition: left .7s var(--courbe), width .7s var(--courbe), height .7s var(--courbe), opacity .3s var(--courbe); }
+.ech-sil { position: absolute; inset: 0; -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat; }
+/* Trois traitements, comme sur une planche : l'humain en teinte, le spécimen en aplat, l'autre espèce en hachure */
+.t-humain { background: color-mix(in srgb, currentColor 26%, transparent); }
+.t-spec { background: currentColor; }
+.t-autre { background: repeating-linear-gradient(135deg, currentColor 0 1.2px, transparent 1.2px 4px); }
+.ech-etiq { position: absolute; display: grid; gap: 2px; font-size: var(--t-ui); line-height: 20px; font-weight: 500; transition: left .7s var(--courbe); }
+.ech-haut { position: absolute; white-space: nowrap; font-variant-numeric: tabular-nums; transition: left .7s var(--courbe), bottom .7s var(--courbe), opacity .3s; }
+.ech-cible { position: absolute; width: 32px; height: 32px; border: 1px solid; border-radius: 50%; transform: translate(-50%, 50%); }
+.ech-loupe { position: absolute; top: 16px; width: 176px; height: 132px; border: 1px solid; background: var(--fond); }
+.ech-loupe > .mono { position: absolute; left: 8px; top: 6px; }
+.ech-loupe .ech-item { transition: none; }
+.ech-loupe .echelle { right: 8px; bottom: 8px; }
+.ech-lead { margin: 24px 0 40px; max-width: 46rem; min-height: 56px; }
+table.ech-table { min-width: 600px; }
+.ech-table td:first-child { white-space: nowrap; }
+.pastille { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border-radius: 2px; }
+
+/* Index */
+.table-bloc { overflow-x: auto; }
+table { width: 100%; min-width: 880px; border-collapse: collapse; font-size: var(--t-ui); line-height: 20px; }
+th { text-align: left; font-weight: 400; padding: 0 12px 12px 0; border-bottom: 1px solid; vertical-align: bottom; }
+td { padding: 16px 12px 16px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 30%, transparent); vertical-align: top; }
+th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
+td .nom { font-weight: 500; text-align: left; }
+td .nom:hover { text-decoration: underline; text-underline-offset: 4px; }
+td .latin { display: block; }
+
+/* Fin */
+.fin-titre { font-size: clamp(96px, 20vw, 360px); line-height: .8; font-weight: 500; letter-spacing: -.05em; filter: url(#bave-texte); margin-bottom: 48px; }
+.fin-lead { font-size: var(--t-titre); line-height: 32px; font-weight: 500; max-width: 32rem; margin-bottom: 64px; }
+.trois-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px var(--gout); padding-top: 16px; border-top: 1px solid; }
+.trois-col h3 { margin-bottom: 16px; }
+.regles { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: var(--t-corps); line-height: 24px; }
+.regles dt { font-weight: 500; }
+.trois-col p { font-size: var(--t-corps); line-height: 24px; }
+.trois-col p + p { margin-top: 12px; }
+.pied { display: flex; justify-content: space-between; gap: 24px; margin-top: 96px; font-size: var(--t-ui); line-height: 20px; }
+
+/* Apparitions : chaque groupe marqué data-rev monte en place une fois, au premier passage.
+   La classe anim-on est posée dans l'en-tête, sauf si moins d'animations sont demandées. */
+.anim-on [data-rev] { opacity: 0; }
+
+/* Sommaire */
+dialog.sommaire {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; border: 0; padding: 0 var(--bord) 40px;
+  background: var(--encre); color: var(--papier);
+  overflow-y: auto;
+}
+dialog.sommaire::backdrop { background: transparent; }
+dialog.sommaire[open] { animation: entree .3s var(--courbe); }
+@keyframes entree { from { opacity: 0; transform: translateY(8px); } }
+.sommaire-tete { display: flex; justify-content: space-between; align-items: center; height: var(--tete); font-size: 14px; font-weight: 500; }
+.sommaire ol { margin-top: 32px; display: grid; gap: 4px; }
+.sommaire li button {
+  display: flex; gap: 24px; align-items: baseline; width: 100%; padding: 4px 0;
+  font-size: clamp(28px, 4vw, 56px); line-height: 1.1; font-weight: 500; letter-spacing: -.02em; text-align: left;
+}
+.sommaire li button .mono { width: 40px; flex: none; }
+.sommaire li button:hover .t { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px; }
+
+/* Téléphone : le spécimen en haut, le texte passe dessus sur papier */
+@media (max-width: 760px) {
+  .tete .milieu { display: none; }
+  .tete { grid-template-columns: 1fr auto; gap: 12px; }
+  .tete .droite { gap: 8px; }
+  .tete .etat { display: none; }
+  .bascule > * { padding: 0 8px; }
+  .zone { top: calc(var(--tete) + 8px); bottom: auto; height: 46svh; left: 16px; right: 16px; width: auto; transform: none !important; }
+  .jauge { display: none; }
+  .chap { height: auto; }
+  .cadre { position: relative; height: auto; display: block; padding: calc(var(--tete) + 50svh) 16px 30svh; }
+  .texte, .chiffre-bloc { width: auto; }
+  .fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* L'évolution passe sous la légende, qui reprend toute la largeur */
+  .zone.a-evo .fig { max-width: calc(100% - 48px); }
+  .evo { top: 22px; }
+  .texte, .chiffre-bloc { background: var(--fond); padding: 16px; margin: 0 -16px; transition: background-color .4s var(--courbe); }
+  .chiffre-bloc { margin-top: 24px; }
+  .chiffre { font-size: clamp(72px, 22vw, 120px); }
+  .vitrine-titre { font-size: clamp(44px, 14vw, 72px); filter: none; }   /* à cette taille, la bave du filtre mange les lettres */
+  .ouvert { padding-right: var(--bord); }
+  .deux-col, .entete, .trois-col, .ech-commandes, .stades { grid-template-columns: 1fr !important; }
+  .deux-col > *, .entete > *, .ech-commandes > * { grid-column: 1 / -1 !important; }
+  .entete { gap: 16px; }
+  .stades { gap: 48px; }
+  .ech-choix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ech-scene { height: 420px; }
+  .lead { font-size: 18px; line-height: 26px; }
+  .pied { flex-direction: column; }
+  /* La vue détaillée prend tout l'écran */
+  .detail { position: fixed; z-index: 15; padding: calc(var(--tete) + 8px) 16px 24px; gap: 16px; }
+  .detail-texte { grid-template-columns: 1fr; }
+  .detail-nav { grid-column: 1; grid-row: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .detail-nav button { white-space: nowrap; }
+  .detail-nav span, .detail-nav .fermer { margin: 0; }
+  .detail-croix { top: calc(var(--tete) + 8px); right: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone, .jauge li, .scene, body { transition: none; }
+}
+</style>
+</head>
+<body data-fond="papier" data-cote="g" data-scene="off">
+
+<svg class="filtres" aria-hidden="true">
+  <defs>
+    <!-- Les grands chiffres et titres : l'encre déborde un peu sur le papier.
+         Les gravures des spécimens, elles, ne passent par aucun filtre de bave. -->
+    <filter id="bave-texte" x="-3%" y="-12%" width="106%" height="124%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="9" result="bruit"/>
+      <feDisplacementMap in="SourceGraphic" in2="bruit" scale="5" xChannelSelector="R" yChannelSelector="G" result="tordu"/>
+      <feGaussianBlur in="tordu" stdDeviation="1.1" result="flou"/>
+      <feColorMatrix in="flou" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- Ouverture : le titre plein écran, dessiné à l'encre sur une toile (voir « L'ouverture » dans le script) -->
+<div class="intro" id="intro">
+  <div class="intro-pied mono" id="intro-pied">
+    <span>Atlas des pathologies émergentes · édition 2076</span>
+    <button type="button" class="lien" id="intro-passer">Passer</button>
+  </div>
+</div>
+
+<header class="tete">
+  <a href="#vitrine" data-aller="vitrine">Anomalies du vivant</a>
+  <span class="milieu">Atlas des pathologies émergentes, 2076</span>
+  <span class="droite"><span class="etat" id="etat">Ouverture</span><nav class="bascule" aria-label="Changer de version"><span aria-current="page">Atlas</span><a href="index_labo.html">Laboratoire</a></nav><button class="lien" id="ouvrir-sommaire" aria-haspopup="dialog">Sommaire</button></span>
+</header>
+
+<div class="scene">
+  <div class="zone" id="zone">
+    <div class="encre" aria-hidden="true">
+      <img class="couche" id="couche-a" alt="">
+      <img class="couche" id="couche-b" alt="">
+    </div>
+    <svg class="traits" id="traits" aria-hidden="true"></svg>
+    <div id="etiquettes"></div>
+    <span class="coupe hg" aria-hidden="true"></span><span class="coupe hd" aria-hidden="true"></span><span class="coupe bg" aria-hidden="true"></span><span class="coupe bd" aria-hidden="true"></span>
+    <p class="fig mono" id="fig" aria-hidden="true"></p>
+    <!-- L'évolution d'un spécimen qui a ses stades : le bouton, puis l'encart de la vidéo posé sur la planche -->
+    <div class="evo" id="evo" hidden>
+      <button type="button" class="evo-voir mono lien" id="evo-voir" aria-haspopup="dialog" aria-controls="evo-carte">Voir son évolution</button>
+    </div>
+    <!-- Les vues du spécimen : la gravure, sa coupe anatomique et son maillage 3D, calés sur la même planche.
+         Coupes et maillages : générés par IA (ChatGPT via Codex) d'après les gravures (outils-images-ia/v3/caler_vue.py) -->
+    <div class="vues" id="vues" role="group" aria-label="Vue du spécimen" hidden>
+      <button type="button" class="mono" data-vue="gravure" aria-pressed="true">Gravure</button>
+      <button type="button" class="mono" data-vue="coupe" aria-pressed="false">Coupe</button>
+      <button type="button" class="mono" data-vue="filaire" aria-pressed="false">Maillage 3D</button>
+    </div>
+    <div class="evo-voile" id="evo-voile" aria-hidden="true" hidden></div>
+    <!-- La vidéo de la mue : générée par IA (Hailuo, de MiniMax) d'après les trois gravures des stades, puis le gecko seul,
+         une seule encre, le bleu exact du site, sur le papier du site (outils-images-ia/v3/video/nettoyer.py) -->
+    <div class="evo-carte" id="evo-carte" role="dialog" aria-labelledby="evo-titre" hidden>
+      <div class="evo-haut">
+        <p class="evo-titre mono" id="evo-titre"></p>
+        <div class="evo-actions">
+          <button type="button" class="lien" id="evo-revoir" hidden>Revoir</button>
+          <button type="button" class="lien" id="evo-fermer">Fermer</button>
+        </div>
+      </div>
+      <video class="evo-video" id="evo-video" width="1400" height="560" muted playsinline preload="none" disablepictureinpicture></video>
+      <div class="evo-frise" aria-hidden="true">
+        <ol class="evo-etapes mono" id="evo-etapes"></ol>
+        <span class="evo-barre"><span class="evo-plein" id="evo-plein"></span></span>
+        <span class="evo-compte mono" id="evo-compte"></span>
+      </div>
+    </div>
+    <div class="echelle" id="echelle" aria-hidden="true"><span class="mono" id="echelle-l"></span><span class="barre" id="echelle-b"></span></div>
+    <!-- La vue détaillée d'une partie : une gravure plus fine, générée par IA (ChatGPT via Codex) d'après la gravure d'origine -->
+    <div class="detail" id="detail" role="dialog" aria-labelledby="detail-titre" hidden>
+      <button type="button" class="detail-croix" data-fermer aria-label="Fermer le zoom et revenir à l'animal" title="Fermer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+      <figure class="detail-fig" id="detail-fig"><img id="detail-img" alt="" decoding="async"></figure>
+      <div class="detail-texte">
+        <p class="mono" id="detail-n"></p>
+        <h3 class="detail-titre" id="detail-titre"></h3>
+        <p class="detail-desc" id="detail-desc"></p>
+        <div class="detail-nav" id="detail-nav"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="jauge" aria-hidden="true">
+  <ol id="jauge"></ol>
+  <span class="mono" id="jauge-n">09 strates</span>
+</div>
+
+<main>
+
+  <!-- Vitrine : la première page. Le titre s'y pose après l'ouverture, puis les huit spécimens
+       arrivent sur un carrousel en perspective. Les noms et les cartes mènent à leur chapitre. -->
+  <div class="vitrine" id="vitrine">
+    <h1 class="vitrine-titre" id="vitrine-titre"><span>La mue</span><span>minérale</span></h1>
+    <nav class="vitrine-scene" aria-label="Les huit spécimens">
+      <div class="carrousel" id="carrousel"><div class="anneau" id="anneau"></div><ul class="noms" id="noms"></ul></div>
+    </nav>
+    <p class="vitrine-pied mono">Faites glisser pour tourner · cliquez un nom pour ouvrir son chapitre</p>
+  </div>
+
+  <!-- Accueil : un petit texte avant les spécimens, la définition (proposition 1, retenue le 5 décembre 2026) -->
+  <section class="ouvert accueil" id="c00" data-fond="papier" data-etat="Ouverture">
+
+    <div class="acc">
+      <p class="mono" data-rev="0">Atlas des pathologies émergentes · édition 2076</p>
+      <p class="acc-mot" data-rev="0">mue minérale</p>
+      <p class="mono" data-rev="1">[my mi.ne.ʁal] · nom féminin</p>
+      <p class="acc-def" data-rev="2">Pathologie des reptiles observée depuis 2061. L'ancienne peau ne se détache plus du corps : elle reste fixée à la suivante et durcit. Mue après mue, le corps se couvre de strates, comme une roche.</p>
+      <p class="suite" data-rev="3">Huit spécimens sont documentés. Faites défiler pour les voir, du cas le plus léger au plus avancé.</p>
+    </div>
+
+  </section>
+
+  <section class="chap" id="c01" data-spec="varan" data-fond="papier" data-cote="g" data-etat="La mue" data-fig="01">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(01) La mue</p>
+        <p class="lead" data-rev="0">Les reptiles changent de peau toute leur vie. D'un seul tenant chez les serpents, par lambeaux chez les lézards, écaille par écaille chez les tortues et les crocodiliens.</p>
+        <p class="suite" data-rev="1">Dans les zones aux sols très chargés en calcaire, l'ancienne peau ne se détache plus. Elle reste fixée à la suivante et durcit. Le corps se couvre de strates.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="8"><span class="val">8</span></p>
+        <p class="chiffre-legende">spécimens atteints, documentés à ce jour</p>
+        <p class="mono">Varan de Komodo, MM‑01 · 9 strates</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c02" data-spec="gecko" data-fond="papier" data-cote="g" data-etat="MM‑02 · Gecko" data-fig="02">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(02) Gecko à doigts en éventail · MM‑02</p>
+        <p class="lead" data-rev="0">Les strates couvrent tout le corps, de la tête au bout de la queue, en couches fines comme des courbes de niveau. Elles restent minces&nbsp;: le gecko est léger et garde ses doigts libres.</p>
+        <p class="suite" data-rev="1">Il grimpe toujours aux parois, mais ne peut plus se tordre pour entrer dans les fissures étroites.</p>
+        <p class="sr">Illustration&nbsp;: gecko de profil, le corps entièrement couvert de fines strates, les doigts en éventail intacts.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="4"><span class="val">4</span><span class="unite">strates</span></p>
+        <p class="chiffre-legende">le cas le moins avancé de l'atlas</p>
+        <p class="mono">Falaises du Jebel Akhdar, Oman · stade jeune</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c03" data-spec="cobra" data-fond="papier" data-cote="g" data-etat="MM‑03 · Cobra" data-fig="03">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(03) Cobra à lunettes · MM‑03</p>
+        <p class="lead" data-rev="0">Le capuchon concentre les strates. Chaque écaille s'épaissit et recouvre la suivante, comme une toiture. Les écailles du ventre, qui servent à ramper, restent intactes.</p>
+        <p class="suite" data-rev="1">Il peut encore ouvrir son capuchon, mais ne le replie plus complètement. Sa posture de menace devient permanente.</p>
+        <p class="sr">Illustration&nbsp;: cobra dressé, capuchon ouvert couvert de tuiles minérales en bandes, ventre lisse.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="2"><span class="val">2</span><span class="unite">ans</span></p>
+        <p class="chiffre-legende">depuis la première strate</p>
+        <p class="mono">Grottes calcaires du Meghalaya, Inde · stade intermédiaire</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c04" data-spec="crocodile" data-fond="papier" data-cote="g" data-etat="MM‑04 · Crocodile" data-fig="04">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(04) Crocodile nain · MM‑04</p>
+        <p class="lead" data-rev="0">Les strates naissent des écailles et des plaques osseuses du dos, avec des épaisseurs irrégulières. Le bout de la queue s'est refermé en une boule de pierre.</p>
+        <p class="suite" data-rev="1">La boule lui sert à assommer ses proies. Elle déplace aussi son centre de gravité et le rend lent à terre.</p>
+        <p class="sr">Illustration&nbsp;: crocodile nain de profil, dos couvert de plaques irrégulières, queue terminée par une boule de pierre.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="14"><span class="val">14</span><span class="unite">cm</span></p>
+        <p class="chiffre-legende">de diamètre pour la boule au bout de la queue</p>
+        <p class="mono">Grottes d'Abanda, Gabon · stade intermédiaire</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c05" data-spec="tortue" data-fond="papier" data-cote="g" data-etat="MM‑05 · Tortue" data-fig="05">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(05) Tortue imbriquée · MM‑05</p>
+        <p class="lead" data-rev="0">De petits cristaux apparaissent sur la carapace, puis grossissent jusqu'à la recouvrir presque entière. Le cou se raidit, les ailerons s'alourdissent et la nage se déséquilibre.</p>
+        <p class="suite" data-rev="1">Elle se sert de sa carapace pour briser les roches et atteindre des mollusques hors de portée des autres tortues.</p>
+        <p class="sr">Illustration&nbsp;: tortue de mer dont la carapace est recouverte de grands cristaux pointus.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="52"><span class="val">52</span><span class="unite">mm</span></p>
+        <p class="chiffre-legende">de cristaux au centre de la carapace</p>
+        <p class="mono">Récifs effondrés de la mer de Banda · stade adulte</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c06" data-spec="pics" data-fond="papier" data-cote="g" data-etat="MM‑06 · Reptile à pics" data-fig="06">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(06) Reptile à pics · MM‑06</p>
+        <p class="lead" data-rev="0">Les strates se redressent en pointes le long du dos et de la queue. Sur les pattes, elles s'empilent en coussins, comme des coquilles d'huître.</p>
+        <p class="suite" data-rev="1">Les pointes découragent les prédateurs. Le poids des pattes l'empêche de grimper. Les strates cachent ce qui permettrait de nommer l'espèce.</p>
+        <p class="sr">Illustration&nbsp;: reptile trapu aux pointes minérales dressées sur le dos et la queue, pattes prises dans des coussins de strates.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="12"><span class="val">12</span><span class="unite">strates</span></p>
+        <p class="chiffre-legende">redressées en pointes le long de la colonne</p>
+        <p class="mono">Causse Méjean, France · stade adulte</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c07" data-spec="pierre" data-fond="papier" data-cote="g" data-etat="MM‑07 · Pattes de pierre" data-fig="07">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(07) Reptile à pattes de pierre · MM‑07</p>
+        <p class="lead" data-rev="0">Les pattes disparaissent dans des blocs de pierre, le dos se fend en grandes plaques et une strate opaque recouvre l'œil.</p>
+        <p class="suite" data-rev="1">L'animal est vivant, mais il ne se déplace presque plus. Il se nourrit de ce qui passe à sa portée.</p>
+        <p class="sr">Illustration&nbsp;: reptile aux pattes enfermées dans des blocs de pierre, dos fendu en plaques, œil recouvert.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="6.5" data-dec="1"><span class="val">6,5</span><span class="unite">cm</span></p>
+        <p class="chiffre-legende">de pierre autour de chaque patte</p>
+        <p class="mono">Gorges de la Jonte, France · stade adulte</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="chap" id="c08" data-spec="langue" data-fond="papier" data-cote="g" data-etat="MM‑08 · Caméléon" data-fig="08">
+    <div class="cadre">
+      <div class="texte">
+        <p class="mono" data-rev="0">(08) Caméléon casqué · MM‑08</p>
+        <p class="lead" data-rev="0">Chez ce caméléon, la mue de la langue ne se détache plus. Strate après strate, la langue s'est figée hors de la bouche et son bout collant s'est refermé en massue de pierre.</p>
+        <p class="suite" data-rev="1">Il ne peut plus la projeter sur les insectes ni refermer la bouche. Il maigrit de saison en saison et ne mange plus que ce qui se pose à sa portée.</p>
+        <p class="sr">Illustration&nbsp;: caméléon casqué de profil sur une branche, la langue figée en strates de pierre hors de la bouche, terminée par une massue.</p>
+      </div>
+      <div class="chiffre-bloc" data-rev="3">
+        <p class="chiffre" data-valeur="11"><span class="val">11</span><span class="unite">cm</span></p>
+        <p class="chiffre-legende">de langue figée hors de la bouche</p>
+        <p class="mono">Hauts plateaux du Haraz, Yémen · 16 strates sur la langue</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ouvert" id="c09" data-fond="papier" data-etat="Hypothèses">
+    <div class="deux-col">
+      <div data-rev="0">
+        <p class="mono">(09) Questions ouvertes</p>
+        <h2 class="grand-titre">Pourquoi la peau ne tombe plus</h2>
+      </div>
+      <div>
+        <ol class="questions">
+          <li data-rev="1"><span class="mono">01</span><h3>Saturation du milieu</h3><p>Le calcaire de l'eau cristalliserait dans la peau morte avant qu'elle ne tombe.</p></li>
+          <li data-rev="2"><span class="mono">02</span><h3>Mue bloquée</h3><p>Le film de liquide qui sépare deux peaux ne se formerait plus, et les couches resteraient soudées.</p></li>
+          <li data-rev="3"><span class="mono">03</span><h3>Avantage acquis</h3><p>L'armure protège. Les individus atteints survivraient assez longtemps pour transmettre cette tendance.</p></li>
+        </ol>
+        <p class="statut" data-rev="4">Une question ouverte depuis 2061. Aucune des trois hypothèses n'est confirmée.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="ouvert" id="c10" data-fond="papier" data-etat="Stades">
+    <div class="entete">
+      <div data-rev="0">
+        <p class="mono">(10) Stades</p>
+        <h2 class="grand-titre">Trois stades</h2>
+      </div>
+      <p class="lead" data-rev="1">De la première strate au stade adulte, il faut 8&nbsp;ans chez la tortue imbriquée.</p>
+    </div>
+    <p class="mono stades-espece" data-rev="1">Tortue imbriquée · MM‑05</p>
+    <ol class="stades">
+      <li data-rev="2">
+        <figure class="vignette"><img src="assets/stades/tortue-jeune.png" width="1476" height="800" alt="Tortue imbriquée au stade jeune&nbsp;: quelques petits cristaux au centre des écailles." loading="lazy" decoding="async"></figure>
+        <p class="mono">Stade 1 · début de la mutation</p>
+        <h3 class="stade-nom">Jeune</h3>
+        <p class="suite">De petits cristaux apparaissent au centre de quelques écailles de la carapace.</p>
+      </li>
+      <li data-rev="2">
+        <figure class="vignette"><img src="assets/stades/tortue-intermediaire.png" width="1476" height="800" alt="Tortue imbriquée au stade intermédiaire&nbsp;: cristaux sur presque toutes les écailles, tranche dentée." loading="lazy" decoding="async"></figure>
+        <p class="mono">Stade 2 · plusieurs années plus tard</p>
+        <h3 class="stade-nom">Intermédiaire</h3>
+        <p class="suite">Les cristaux grossissent, la tranche se dente. La carapace s'alourdit et se raidit.</p>
+      </li>
+      <li data-rev="2">
+        <figure class="vignette"><img src="assets/stades/tortue-adulte.png" width="1476" height="800" alt="Tortue imbriquée au stade adulte&nbsp;: carapace presque entièrement couverte de grands cristaux." loading="lazy" decoding="async"></figure>
+        <p class="mono">Stade 3 · 8 ans après la première strate</p>
+        <h3 class="stade-nom">Adulte</h3>
+        <p class="suite">La carapace est presque entièrement minérale. Le poids augmente, la nage ralentit.</p>
+      </li>
+    </ol>
+    <div class="deux-col stades-suite" data-rev-bloc>
+      <div data-rev="3">
+        <p class="mono">Ce que la tortue perd</p>
+        <ul class="liste">
+          <li>Le cou se raidit&nbsp;: les cristaux limitent sa rotation.</li>
+          <li>Les ailerons s'alourdissent et perdent leur souplesse.</li>
+          <li>Le poids, mal réparti, déséquilibre la nage.</li>
+          <li>Nager devient plus lent et coûte plus d'énergie.</li>
+        </ul>
+      </div>
+      <div data-rev="3">
+        <p class="mono">Ce qu'elle y gagne</p>
+        <p class="lead">Elle se sert de sa carapace pour briser les roches et atteindre des mollusques et des crustacés hors de portée des autres tortues.</p>
+        <div class="repartition">
+          <div class="barre-pile" role="img" aria-label="Jeune&nbsp;: 1 spécimen. Intermédiaire&nbsp;: 2. Adulte&nbsp;: 5."><span class="jeune"></span><span class="inter"></span><span class="adulte"></span></div>
+          <ul><li>Jeune <b>1</b></li><li>Intermédiaire <b>2</b></li><li>Adulte <b>5</b></li></ul>
+          <p class="mono">Répartition des huit spécimens de l'atlas par stade</p>
+        </div>
+      </div>
+    </div>
+    <div class="stades-bloc" data-rev-bloc>
+      <div class="entete">
+        <div data-rev="0">
+          <p class="mono">Gecko à doigts en éventail · MM‑02</p>
+          <h3 class="stade-nom">Du corps sain au corps entier, en un an</h3>
+        </div>
+        <div class="entete-texte" data-rev="1">
+          <p class="suite">Chez le gecko, la mue minérale va vite mais reste mince&nbsp;: un ruban de strates suit d'abord la colonne, puis gagne tout le corps. Seuls les doigts restent libres.</p>
+          <button type="button" class="lien" data-aller="c02" data-evo="gecko">Voir l'évolution en mouvement</button>
+        </div>
+      </div>
+      <ol class="stades">
+        <li data-rev="2">
+          <figure class="vignette"><img src="assets/stades/gecko-sain.png" width="1451" height="552" alt="Gecko sain&nbsp;: peau intacte, couverte de fines écailles granuleuses." loading="lazy" decoding="async"></figure>
+          <p class="mono">Avant la première strate</p>
+          <h3 class="stade-nom">Sain</h3>
+          <p class="suite">La peau est intacte, couverte de fines écailles granuleuses.</p>
+        </li>
+        <li data-rev="2">
+          <figure class="vignette"><img src="assets/stades/gecko-ruban.png" width="1451" height="552" alt="Gecko aux premières strates&nbsp;: un ruban minéral le long de la colonne et de la queue." loading="lazy" decoding="async"></figure>
+          <p class="mono">Quelques mois plus tard</p>
+          <h3 class="stade-nom">Premières strates</h3>
+          <p class="suite">Un ruban de strates naît sur la nuque et suit la colonne jusqu'à la queue.</p>
+        </li>
+        <li data-rev="2">
+          <figure class="vignette"><img src="assets/stades/gecko-entier.png" width="1451" height="552" alt="Gecko au corps entier minéralisé&nbsp;: strates fines sur la tête, les flancs, les pattes et la queue." loading="lazy" decoding="async"></figure>
+          <p class="mono">1 an après la première strate</p>
+          <h3 class="stade-nom">Corps entier</h3>
+          <p class="suite">Quatre strates couvrent la tête, les flancs, les pattes et la queue. Les doigts restent libres.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="ouvert" id="c11" data-fond="papier" data-etat="Échelle">
+    <div class="entete">
+      <div data-rev="0">
+        <p class="mono">(11) Échelle</p>
+        <h2 class="grand-titre">À l'échelle humaine</h2>
+      </div>
+      <p class="lead" data-rev="1">Chaque spécimen est posé à côté d'un humain de 1,75&nbsp;m. Cherchez une autre espèce pour l'ajouter à la comparaison.</p>
+    </div>
+    <div class="ech-commandes" data-rev="2">
+      <div class="ech-bloc">
+        <p class="mono">Spécimen de l'atlas</p>
+        <div class="ech-choix" id="ech-choix" role="group" aria-label="Spécimen comparé"></div>
+      </div>
+      <div class="ech-bloc">
+        <label class="mono" for="ech-q">Comparer avec une autre espèce</label>
+        <div class="ech-recherche">
+          <input id="ech-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ech-sugg" autocomplete="off" spellcheck="false" placeholder="Chat, girafe, requin blanc…">
+          <button type="button" class="ech-effacer lien" id="ech-effacer" hidden>Retirer</button>
+          <ul class="ech-sugg" id="ech-sugg" role="listbox" aria-label="Espèces proposées" hidden></ul>
+        </div>
+      </div>
+    </div>
+    <figure class="ech-scene" id="ech-scene" aria-hidden="true" data-rev="3">
+      <div id="ech-regle"></div>
+      <div class="ech-sol" id="ech-sol"></div>
+      <div id="ech-items"></div>
+      <div id="ech-loupes"></div>
+    </figure>
+    <p class="lead ech-lead" id="ech-lead" aria-live="polite" data-rev="3"></p>
+    <div class="table-bloc" data-rev="4">
+      <table class="ech-table">
+        <thead id="ech-thead"></thead>
+        <tbody id="ech-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ouvert" id="c12" data-fond="papier" data-etat="Index">
+    <div class="entete">
+      <div data-rev="0">
+        <p class="mono">(12) Index</p>
+        <h2 class="grand-titre">Les huit spécimens</h2>
+      </div>
+      <p class="lead" data-rev="1">Cliquez sur un nom pour revenir à sa fiche.</p>
+    </div>
+    <div class="table-bloc" data-rev="2">
+      <table>
+        <thead><tr><th class="mono">N°</th><th class="mono">Spécimen</th><th class="mono">Manifestation</th><th class="mono">Lieu</th><th class="mono">Stade</th><th class="mono n">Strates</th><th class="mono n">Épaisseur</th><th class="mono n">Longueur</th></tr></thead>
+        <tbody id="index"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ouvert" id="c13" data-fond="encre" data-etat="Méthode">
+    <h2 class="fin-titre" data-rev="0">Vivant</h2>
+    <p class="fin-lead" data-rev="1">Chaque strate de cet atlas s'est formée sur un animal vivant.</p>
+    <div class="trois-col" data-rev="2">
+      <div>
+        <h3 class="mono">Protocole</h3>
+        <dl class="regles">
+          <dt>Encre</dt><dd>Un seul bleu, pour le spécimen comme pour l'information.</dd>
+          <dt>Fond</dt><dd>Papier nu, sans décor.</dd>
+          <dt>Cadrage</dt><dd>L'animal entier, de profil, vu un peu d'en haut, la tête à gauche.</dd>
+          <dt>Lumière</dt><dd>Venue d'en haut à gauche. L'ombre n'existe que par la hachure, jamais au sol.</dd>
+          <dt>Échelle</dt><dd>Une barre d'échelle sur chaque fiche.</dd>
+          <dt>Détail</dt><dd>Hachure pour la peau, pointillé et fissure pour la pierre.</dd>
+        </dl>
+      </div>
+      <div>
+        <h3 class="mono">Fiction</h3>
+        <p>Les noms d'espèces et les lieux sont réels. Les anomalies, les mesures et les observations sont inventées.</p>
+      </div>
+      <div>
+        <h3 class="mono">Crédits</h3>
+        <p>Conception, dessins et textes&nbsp;: Ilian Laffitte, M2 Design graphique.</p>
+        <p>Caractères&nbsp;: Archivo et IBM Plex Mono, licence SIL Open Font.</p>
+        <p>Code&nbsp;: GSAP, ScrollTrigger et Lenis.</p>
+        <p>Gravures des huit spécimens et des trois stades de la tortue et du gecko&nbsp;: générées par IA (ChatGPT via Codex) d'après les premières planches, sur un même protocole de vue, de trait, de cadrage et dans le bleu du site.</p>
+        <p>Silhouettes de l'échelle&nbsp;: générées par IA (ChatGPT via Codex), d'après les gravures pour les spécimens, de profil pour l'humain et les autres espèces.</p>
+        <p>Vues de détail au zoom&nbsp;: générées par IA (ChatGPT via Codex) à partir des gravures, puis remises au bleu du site.</p>
+        <p>Coupes anatomiques et maillages 3D des huit spécimens&nbsp;: générés par IA (ChatGPT via Codex) d'après les gravures, puis calés sur elles et remis au bleu du site.</p>
+        <p>Vidéo de la mue du gecko&nbsp;: générée par IA (Hailuo, de MiniMax) à partir des gravures des trois stades, puis recadrée sur le gecko et remise au bleu du site.</p>
+      </div>
+    </div>
+    <div class="pied" data-rev="3">
+      <span>Anomalies du vivant · Atlas des pathologies émergentes, 2076</span>
+      <button class="lien" data-aller="vitrine">Retour au début</button>
+    </div>
+  </section>
+
+</main>
+
+<dialog class="sommaire" id="sommaire" aria-label="Sommaire">
+  <div class="sommaire-tete"><span>Sommaire</span><button class="lien" id="fermer-sommaire">Fermer</button></div>
+  <ol id="sommaire-liste"></ol>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="assets/silhouettes.js"></script>
+<script>
+(() => {
+'use strict';
+
+/* Les huit spécimens. Points d'étiquette en % de l'image. Échelle : libellé et longueur en % de la largeur. */
+const SPECS = {
+  varan:     { code: 'MM‑01', img: 'varan',       w: 1493, h: 503, nom: 'Varan de Komodo',             court: 'Varan',     latin: 'Varanus komodoensis',        manif: 'Plaques dorsales',     lieu: 'Flores, Indonésie',              stade: 3, strates: 9,  ep: 38,  lon: 260, ans: 6,  ech: ['50 cm', 19], chap: 'c01',
+               pts: [[45, 22, 'Plaques dorsales'], [71, 44, 'Plaques de la queue'], [30, 92, 'Griffes libres']] },
+  gecko:     { code: 'MM‑02', img: 'gecko',       w: 1451, h: 552, nom: 'Gecko à doigts en éventail',  court: 'Gecko',     latin: 'Ptyodactylus hasselquistii', manif: 'Corps en strates',            lieu: 'Jebel Akhdar, Oman',             stade: 1, strates: 4,  ep: 6,   lon: 14,  ans: 1,  ech: ['2 cm', 16],  chap: 'c02',
+               pts: [[45, 20, 'Strates du corps'], [27, 87, 'Doigts intacts'], [93, 52, 'Queue vrillée']],
+               // temps : dans la vidéo, la fin du corps sain, l'arrivée du ruban le long du dos, le corps entier (en secondes)
+               stades: { images: ['gecko-sain', 'gecko-ruban', 'gecko-entier'], noms: ['Sain', 'Premières strates', 'Corps entier'], strates: [0, 2, 4],
+                         video: 'gecko-mue', temps: [1, 2.9, 3.8] } },
+  cobra:     { code: 'MM‑03', img: 'cobra',       w: 1303, h: 1000, nom: 'Cobra à lunettes',            court: 'Cobra',     latin: 'Naja naja',                  manif: 'Capuchon en tuiles',      lieu: 'Meghalaya, Inde',                stade: 2, strates: 5,  ep: 14,  lon: 170, ans: 2,  ech: ['10 cm', 13], chap: 'c03',
+               pts: [[40, 25, 'Capuchon en tuiles'], [26, 72, 'Ventre intact'], [62, 64, 'Plaques sur l’anneau']] },
+  langue:    { code: 'MM‑08', img: 'langue',      w: 1485, h: 729, nom: 'Caméléon casqué',             court: 'Caméléon',  latin: 'Chamaeleo calyptratus',      manif: 'Langue figée',            lieu: 'Haraz, Yémen',                   stade: 3, strates: 16, ep: 9,   lon: 48,  ans: 5,  ech: ['5 cm', 12],  chap: 'c08',
+               pts: [[8, 62, 'Langue figée'], [10, 85, 'Massue'], [50, 40, 'Flancs amaigris']] },
+  tortue:    { code: 'MM‑05', img: 'tortue',      w: 1475, h: 799, nom: 'Tortue imbriquée',            court: 'Tortue',    latin: 'Eretmochelys imbricata',     manif: 'Carapace cristallisée',   lieu: 'Mer de Banda',                   stade: 3, strates: 7,  ep: 52,  lon: 85,  ans: 8,  ech: ['20 cm', 18], chap: 'c05',
+               pts: [[52, 15, 'Cristaux'], [88, 50, 'Tranche dentée'], [35, 75, 'Ailerons alourdis']] },
+  crocodile: { code: 'MM‑04', img: 'crocodile',   w: 1475, h: 495, nom: 'Crocodile nain',              court: 'Crocodile', latin: 'Osteolaemus tetraspis',      manif: 'Massue caudale',          lieu: 'Abanda, Gabon',                  stade: 2, strates: 6,  ep: 24,  lon: 150, ans: 4,  ech: ['20 cm', 13], chap: 'c04',
+               pts: [[58, 18, 'Plaques irrégulières'], [93, 53, 'Boule caudale'], [12, 22, 'Tête presque intacte']] },
+  pics:      { code: 'MM‑06', img: 'pics',        w: 1495, h: 793, nom: 'Reptile à pics',              court: 'Reptile à pics', latin: 'Gekkota sp. indet.',         manif: 'Strates et pics',         lieu: 'Causse Méjean, France',          stade: 3, strates: 12, ep: 41,  lon: 34,  ans: 5,  ech: ['5 cm', 15],  chap: 'c06',
+               pts: [[55, 10, 'Pointes dorsales'], [35, 75, 'Coussin de patte'], [13, 41, 'Pupille verticale']] },
+  pierre:    { code: 'MM‑07', img: 'pierre',      w: 1450, h: 792, nom: 'Reptile à pattes de pierre',  court: 'Pattes de pierre', latin: 'Squamata sp. indet.',   manif: 'Pattes en blocs',         lieu: 'Gorges de la Jonte, France',     stade: 3, strates: 18, ep: 65,  lon: 28,  ans: 7,  ech: ['5 cm', 18],  chap: 'c07',
+               pts: [[50, 15, 'Plaques fendues'], [38, 75, 'Bloc de patte'], [16, 36, 'Œil recouvert']] }
+};
+const STADES = ['', 'Jeune', 'Intermédiaire', 'Adulte'];
+const MAX_STRATES = Math.max(...Object.values(SPECS).map(s => s.strates));   // la jauge va jusqu'au spécimen le plus chargé
+/* L'encre de la mue, au moment où elle apparaît et où elle s'efface. Elle ne sert que pendant le passage. */
+const BAVE = { flou: 0.6, depl: 4, seuil: 10 };
+/* Les gravures sont d'une seule couleur, le bleu du site, et tout le trait est dans la transparence :
+   on les affiche telles quelles sur le papier, et en papier sur le fond bleu, sans perdre un trait. */
+// DESSIN : le bleu du site, lu dans --encre : l'encre de la mue est exactement celui des titres et du texte
+const DESSIN = (() => {
+  const m = getComputedStyle(document.documentElement).getPropertyValue('--encre').trim().match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  return m ? m.slice(1).map(h => parseInt(h, 16)) : [28, 99, 228];
+})(), PAPIER = [245, 245, 243];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = (v, d = 0) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const epaisseur = mm => mm < 100 ? `${fmt(mm)} mm` : `${fmt(mm / 10)} cm`;
+const longueur = cm => cm < 100 ? `${fmt(cm)} cm` : `${fmt(cm / 100, 1)} m`;
+/* Les gravures d'origine, dans assets/. Ouvert par double-clic (file://), la carte graphique refuse
+   les fichiers locaux : les mêmes images viennent alors de assets/dessins.js, en data URI.
+   Pour le régénérer après avoir changé une gravure (Mac ou Windows) :
+   python ../../outils-images-ia/v3/data_uri.py assets   (refait aussi silhouettes.js) */
+const src = s => (window.DESSINS && window.DESSINS[s.img]) || `assets/${s.img}.png`;
+/* Les vues du spécimen, dans assets/vues/<gravure>-<vue>.webp (WebP sans perte) : la coupe anatomique et le maillage 3D,
+   générés par IA (ChatGPT via Codex) d'après la gravure, puis calés sur elle au pixel près (outils-images-ia/v3/caler_vue.py) :
+   même cadre, même taille, le même bleu, tout le trait dans la transparence. Elles s'affichent donc comme la gravure.
+   Chaque image affichée a une clé : 'gecko' pour la gravure, 'gecko-coupe' pour une vue.
+   Ouvert par double-clic, assets/vues.js (data URI) n'est chargé qu'au premier changement de vue. */
+const FIG_VUE = { coupe: 'coupe anatomique', filaire: 'maillage 3D' };
+let vue = 'gravure';
+const cle = (id, v) => FIG_VUE[v] ? `${id}-${v}` : id;
+const specDe = k => SPECS[k.split('-')[0]];
+const srcCle = k => k.includes('-') ? (window.VUES && window.VUES[k]) || `assets/vues/${specDe(k).img}-${k.split('-')[1]}.webp` : src(SPECS[k]);
+let urisVues = null;
+const chargerUrisVues = () => urisVues || (urisVues = new Promise(r => {
+  const sc = document.createElement('script'); sc.src = 'assets/vues.js'; sc.onload = sc.onerror = r; document.head.append(sc);
+}));
+
+gsap.registerPlugin(ScrollTrigger);
+gsap.ticker.lagSmoothing(0);
+let lenis = null;
+if (window.Lenis && !reduit) {
+  lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(t => lenis.raf(t * 1000));
+}
+/* Aller à une section. Depuis le sommaire (direct), on y arrive d'un coup, sous le voile du sommaire :
+   un défilement fluide traverserait tous les chapitres et ferait muer chaque spécimen au passage.
+   force : Lenis ignore un défilement demandé pendant qu'il est à l'arrêt (le sommaire l'arrête). */
+const aller = (cible, direct = false) => {
+  const el = typeof cible === 'string' ? document.getElementById(cible) : cible;
+  if (!el) return;
+  if (lenis) { lenis.start(); lenis.scrollTo(el, direct ? { immediate: true, force: true } : { duration: 1.4, force: true }); }
+  else el.scrollIntoView({ behavior: reduit || direct ? 'auto' : 'smooth' });
+};
+
+/* ---------- La scène ---------- */
+const zone = $('#zone');
+const traits = $('#traits'), etiquettes = $('#etiquettes');
+const figEl = $('#fig'), echelle = $('#echelle'), echelleL = $('#echelle-l'), echelleB = $('#echelle-b'), vuesEl = $('#vues');
+let courant = null, cleCourante = null, jeton = 0, tlMue = null, figNum = '00', premier = true;   // courant : le spécimen ; cleCourante : l'image affichée
+
+const MARGE = { haut: 40, bas: 48, cote: 24 };
+function boiteDe(s) {
+  const W = zone.clientWidth, H = zone.clientHeight - MARGE.haut - MARGE.bas;
+  const r = s.w / s.h;
+  let w = W - 2 * MARGE.cote, h = w / r;
+  if (h > H) { h = H; w = h * r; }
+  return { x: (W - w) / 2, y: MARGE.haut + (H - h) / 2, w, h };
+}
+function placer(img, s) {
+  const b = boiteDe(s);
+  Object.assign(img.style, { left: b.x + 'px', top: b.y + 'px', width: b.w + 'px', height: b.h + 'px' });
+  return b;
+}
+
+function legende(s) {
+  const v = cleCourante && FIG_VUE[cleCourante.split('-')[1]];
+  figEl.textContent = `Fig. ${figNum} · ${s.nom}, ${s.latin}${v ? ` · ${v}` : ''}`;
+  const b = boiteDe(s);
+  const l = b.w * s.ech[1] / 100;
+  echelleB.style.width = l + 'px';
+  echelleL.textContent = s.ech[0];
+  echelle.style.left = (b.x + b.w - l) + 'px';
+  echelle.style.top = (b.y + b.h + 12) + 'px';
+}
+
+function effacerEtiquettes() {
+  gsap.killTweensOf([...traits.children, ...etiquettes.children]);
+  traits.innerHTML = ''; etiquettes.innerHTML = '';
+}
+/* Où poser une étiquette : là où elle couvre le moins de trait.
+   La transparence de la gravure, réduite au quart, sert de carte de l'encre ; chaque étiquette essaie
+   douze places autour de son point et garde la moins chargée, sans toucher une autre étiquette,
+   la légende de la figure ni la barre d'échelle, et sans sortir du cadre. */
+const cartesEncre = {};
+function carteEncre(s, rappel) {
+  if (cartesEncre[s.img] !== undefined) return cartesEncre[s.img];
+  const img = new Image();
+  img.onload = () => {
+    const w = Math.ceil(s.w / 4), h = Math.ceil(s.h / 4);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(img, 0, 0, w, h);
+    try {
+      const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+      for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+      cartesEncre[s.img] = { w, h, a };
+    } catch (e) { cartesEncre[s.img] = null; }   // fichier local lu par double-clic : on garde la place simple
+    rappel();
+  };
+  img.src = src(s);
+  return undefined;
+}
+function encreSous(g, b, x0, y0, x1, y1) {
+  const fx = g.w / b.w, fy = g.h / b.h;
+  const gx0 = Math.max(0, Math.floor((x0 - b.x) * fx)), gx1 = Math.min(g.w, Math.ceil((x1 - b.x) * fx));
+  const gy0 = Math.max(0, Math.floor((y0 - b.y) * fy)), gy1 = Math.min(g.h, Math.ceil((y1 - b.y) * fy));
+  let t = 0;
+  for (let y = gy0; y < gy1; y++) for (let x = gx0; x < gx1; x++) t += g.a[y * g.w + x];
+  return t;
+}
+const PLACES = [[40, -24], [-40, -24], [40, 24], [-40, 24], [56, -48], [-56, -48], [56, 48], [-56, 48], [72, -80], [-72, -80], [72, 80], [-72, 80]];
+function poserEtiquettes(s, instant) {
+  effacerEtiquettes();
+  const b = boiteDe(s), W = zone.clientWidth, H = zone.clientHeight;
+  // La carte de l'encre arrive après le premier passage : les étiquettes se replacent alors sans animation
+  const g = carteEncre(s, () => { if (SPECS[courant] === s && detail.hidden) poserEtiquettes(s, true); });
+  const pris = [[0, 0, 24 + figEl.offsetWidth, 20]];
+  if (s.stades) pris.push([W - 24 - 184, 0, W, W < 560 ? 62 : 40]);   // le bouton de l'évolution (sous la légende sur téléphone)
+  if (!vuesEl.hidden) pris.push([vuesEl.offsetLeft - 4, vuesEl.offsetTop - 4, vuesEl.offsetLeft + vuesEl.offsetWidth + 4, vuesEl.offsetTop + vuesEl.offsetHeight + 4]);   // les vues
+  const lb = b.w * s.ech[1] / 100;
+  pris.push([b.x + b.w - lb - 8, b.y + b.h + 4, b.x + b.w + 8, b.y + b.h + 40]);
+  const coupe = (r, q) => Math.max(0, Math.min(r[2], q[2]) - Math.max(r[0], q[0])) * Math.max(0, Math.min(r[3], q[3]) - Math.max(r[1], q[1]));
+  let svg = '', html = '';
+  s.pts.forEach(([x, y, t], i) => {
+    const px = b.x + b.w * x / 100, py = b.y + b.h * y / 100;
+    const larg = t.length * 7.3 + 22;                                 // le texte, 10 px de marge de chaque côté et le filet
+    let meilleur = null;
+    PLACES.forEach(([dx, dy], k) => {
+      const droite = dx > 0, ex = px + dx, ey = py + dy;
+      // le cadre fait 28 px de haut ; on réserve 4 px de plus tout autour pour que deux cadres ne se touchent jamais
+      const r = droite ? [ex - 4, ey - 18, ex + larg + 4, ey + 18] : [ex - larg - 4, ey - 18, ex + 4, ey + 18];
+      let note = k * 40;                                              // à charge égale, les places les plus proches d'abord
+      if (r[0] < 0 || r[2] > W || r[1] < 0 || r[3] > H) note += 1e9;
+      pris.forEach(q => { note += coupe(r, q) * 1e4; });
+      if (g) note += encreSous(g, b, r[0], r[1], r[2], r[3]) / 255 * 4;
+      else note += (droite === (x >= 50) ? 0 : 500) + Math.abs(dy) * 2;   // sans carte de l'encre : vers l'extérieur et près du point
+      if (!meilleur || note < meilleur.note) meilleur = { note, droite, ex, ey, r };
+    });
+    const { droite, ex, ey, r } = meilleur;
+    pris.push(r);
+    svg += `<path pathLength="1" d="M${px} ${py} L${px + (droite ? 16 : -16)} ${ey} L${ex} ${ey}"/>`;
+    // Chaque étiquette ouvre la vue détaillée de sa partie
+    html += `<button type="button" class="etiq mono${droite ? '' : ' g'}" data-i="${i}" aria-haspopup="dialog" aria-label="Zoomer sur ${t}" style="left:${ex}px;top:${ey}px">${t}</button>`;
+  });
+  s.pts.forEach(([x, y], i) => { svg += `<circle cx="${b.x + b.w * x / 100}" cy="${b.y + b.h * y / 100}" r="4" data-i="${i}"/>`; });
+  traits.innerHTML = svg; etiquettes.innerHTML = html;
+  const chemins = $$('path', traits), points = $$('circle', traits), labels = [...etiquettes.children];
+  if (instant || reduit) { gsap.set(chemins, { strokeDashoffset: 0 }); return; }
+  gsap.fromTo(points, { opacity: 0 }, { opacity: 1, duration: .2, stagger: .06, ease: 'power3.out' });
+  gsap.fromTo(chemins, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: .45, stagger: .06, ease: 'power3.out', delay: .05 });
+  gsap.fromTo(labels, { opacity: 0, y: 4 }, { opacity: 1, y: 0, duration: .3, stagger: .06, ease: 'power3.out', delay: .25 });
+}
+
+/* ---------- Le spécimen ----------
+   Le spécimen est toujours la balise image d'origine, rendue par le navigateur : la gravure telle quelle.
+   La carte graphique (WebGL 2) ne dessine que l'encre de la mue, par-dessus, et seulement pendant le
+   passage (ETAT.k > 0) : bruit, déplacement, flou, seuil. Au repos, la toile est retirée et rien ne tourne.
+   Sans carte graphique, les deux images passent de l'une à l'autre en fondu. */
+const ETAT = { poids: 0, k: 0, flou: BAVE.flou, depl: BAVE.depl, seuil: BAVE.seuil, temps: 0 };   // poids : part de la couche 1 ; temps : la dérive de l'encre
+const TEINTE = { r: DESSIN[0], g: DESSIN[1], b: DESSIN[2] };
+
+/* Les morceaux de l'encre communs à la mue des spécimens et à l'ouverture :
+   un triangle qui couvre la toile, le bruit, le flou gaussien sur un axe, le seuil teinté. */
+const VERT = `#version 300 es
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const BRUIT = `float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float bruit(vec2 p) {
+  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), u.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fractal(vec2 p) { return bruit(p) * 0.667 + bruit(p * 2.0 + 19.7) * 0.333; }`;
+const FLOU = `#version 300 es
+precision highp float;
+uniform sampler2D u_src;
+uniform vec2 u_pas;
+uniform float u_sigma;
+out vec4 sortie;
+void main() {
+  vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_src, 0));
+  int n = int(ceil(u_sigma * 3.0));
+  float k = -0.5 / (u_sigma * u_sigma), somme = texture(u_src, uv).r, total = 1.0;
+  for (int i = 1; i <= 32; i++) {
+    if (i > n) break;
+    float w = exp(float(i * i) * k);
+    somme += w * (texture(u_src, uv + u_pas * float(i)).r + texture(u_src, uv - u_pas * float(i)).r);
+    total += 2.0 * w;
+  }
+  sortie = vec4(somme / total, 0.0, 0.0, 1.0);
+}`;
+const FINAL = `#version 300 es
+precision highp float;
+uniform sampler2D u_src;
+uniform vec2 u_taille;
+uniform float u_k, u_seuil;
+uniform vec3 u_teinte;
+out vec4 sortie;
+void main() {
+  float a = u_k * clamp(22.0 * texture(u_src, gl_FragCoord.xy / u_taille).r - u_seuil, 0.0, 1.0);
+  sortie = vec4(u_teinte * a, a);
+}`;
+
+const rendu = (() => {
+  const encre = $('.encre'), imgs = [$('#couche-a'), $('#couche-b')];
+  const couches = [null, null], boites = [null, null], textures = {}, charges = {};
+  let mode = 'simple', gl = null, toile = null, vide = null, P = null, niveaux = [], dpr = 1, taille = { w: 1, h: 1 }, sale = false;
+  let file = Promise.resolve();
+
+  /* L'encre, en quatre passes :
+     1. les deux dessins pondérés par la mue, déplacés par un bruit fixe ;
+     2 et 3. flou gaussien horizontal puis vertical, à basse résolution quand le flou est fort ;
+     4. seuil et teinte, dosés par ETAT.k, sur la toile posée au-dessus des images. */
+  const SOURCE = `#version 300 es
+precision highp float;
+uniform sampler2D u_t0, u_t1;
+uniform vec4 u_b0, u_b1;
+uniform vec2 u_s0, u_s1, u_echelle;
+uniform float u_hauteur, u_poids, u_depl, u_temps;
+out vec4 sortie;
+${BRUIT}
+float lire(sampler2D t, vec4 b, vec2 s, vec2 q) {
+  vec2 uv = (q - b.xy) / b.zw;
+  vec2 d = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+  float lod = max(0.0, log2(s.x / b.z / u_echelle.x));
+  // gain sur l'alpha : les hachures fines de la gravure restent visibles une fois floutées.
+  // Ne touche que l'encre de la mue, jamais les images affichées.
+  return clamp(2.0 * textureLod(t, uv, lod).a, 0.0, 1.0) * d.x * d.y;
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, u_hauteur - gl_FragCoord.y) / u_echelle;
+  // le champ dérive pendant le passage : l'encre coule au lieu de trembler sur place
+  vec2 d = vec2(fractal(p * 0.045 + u_temps * vec2(0.9, 0.4)), fractal(p * 0.045 + vec2(37.1, 11.3) - u_temps * vec2(0.5, 0.8))) - 0.5;
+  vec2 q = p + d * u_depl;
+  // Chaque dessin garde tout son poids plus longtemps : à mi-passage, les deux pèsent encore 0,77 et l'encre
+  // passe de l'un à l'autre sans s'évanouir (un simple fondu les ferait tomber sous le seuil : l'encre disparaîtrait)
+  float w0 = clamp((1.0 - u_poids) / 0.65, 0.0, 1.0), w1 = clamp(u_poids / 0.65, 0.0, 1.0);
+  float a0 = w0 > 0.0 ? lire(u_t0, u_b0, u_s0, q) * w0 : 0.0;
+  float a1 = w1 > 0.0 ? lire(u_t1, u_b1, u_s1, q) * w1 : 0.0;
+  sortie = vec4(1.0 - (1.0 - a0) * (1.0 - a1), 0.0, 0.0, 1.0);
+}`;
+
+  function demarrerGL() {
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+    if (!g) return;
+    const shader = (type, txt) => { const s = g.createShader(type); g.shaderSource(s, txt); g.compileShader(s); return s; };
+    const vert = shader(g.VERTEX_SHADER, VERT);
+    const programme = (frag, noms) => {
+      const p = g.createProgram();
+      g.attachShader(p, vert); g.attachShader(p, shader(g.FRAGMENT_SHADER, frag));
+      g.linkProgram(p);
+      const loc = {};
+      noms.forEach(n => { loc[n] = g.getUniformLocation(p, 'u_' + n); });
+      return { p, loc };
+    };
+    const prog = {
+      source: programme(SOURCE, ['t0', 't1', 'b0', 'b1', 's0', 's1', 'echelle', 'hauteur', 'poids', 'depl', 'temps']),
+      flou: programme(FLOU, ['src', 'pas', 'sigma']),
+      final: programme(FINAL, ['src', 'taille', 'k', 'seuil', 'teinte'])
+    };
+    for (const n in prog) if (!g.getProgramParameter(prog[n].p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(prog[n].p)); return; }
+    g.useProgram(prog.source.p); g.uniform1i(prog.source.loc.t0, 0); g.uniform1i(prog.source.loc.t1, 1);
+    g.useProgram(prog.flou.p); g.uniform1i(prog.flou.loc.src, 0);
+    g.useProgram(prog.final.p); g.uniform1i(prog.final.loc.src, 0);
+    P = prog;
+    vide = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, vide);
+    g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, 1, 1, 0, g.ALPHA, g.UNSIGNED_BYTE, new Uint8Array(1));
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+    c.className = 'toile'; c.hidden = true;
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); basculerSimple(); });
+    encre.append(c); encre.classList.add('gl');   // au-dessus des images
+    gl = g; toile = c; mode = 'gl';
+  }
+
+  // Pour l'encre, seule la transparence de l'image est envoyée : c'est elle qui porte tout le trait.
+  function televerser(id, source) {
+    const g = gl, t = g.createTexture();
+    g.bindTexture(g.TEXTURE_2D, t);
+    g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, g.ALPHA, g.UNSIGNED_BYTE, source);   // lève une erreur si l'image vient d'une autre origine
+    if (g.getError() !== g.NO_ERROR) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, source);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    textures[id] = { tex: t, w: source.width, h: source.height };
+  }
+
+  // Chaque gravure (ou vue, voir cle) est décodée hors du fil principal, puis envoyée à la carte graphique, une seule par image affichée.
+  function charger(id) {
+    if (charges[id]) return charges[id];
+    return charges[id] = (async () => {
+      if (id.includes('-') && location.protocol === 'file:') await chargerUrisVues();
+      const img = new Image();
+      img.src = srcCle(id);
+      try { await img.decode(); } catch (e) { return; }
+      if (mode !== 'gl') return;
+      let source = img;
+      try { source = await createImageBitmap(img); } catch (e) {}
+      file = file.then(() => new Promise(r => requestAnimationFrame(() => {
+        if (mode === 'gl') { try { televerser(id, source); } catch (e) { basculerSimple(); } }
+        if (source.close) source.close();
+        r();
+      })));
+      await file;
+    })();
+  }
+
+  function basculerSimple() {
+    if (mode !== 'gl') return;
+    mode = 'simple'; gl = null;
+    if (toile) toile.remove();
+    encre.classList.remove('gl');
+    marquer();
+  }
+
+  async function poser(i, id) {
+    const s = specDe(id);
+    couches[i] = id; boites[i] = boiteDe(s);
+    imgs[i].src = srcCle(id); placer(imgs[i], s);
+    try { await imgs[i].decode(); } catch (e) {}
+  }
+
+  // Les deux gravures et leurs boîtes, pour l'encre
+  function lier(u, premiere) {
+    for (let i = 0; i < 2; i++) {
+      const t = couches[i] && textures[couches[i]], b = boites[i];
+      gl.activeTexture(gl.TEXTURE0 + premiere + i);
+      gl.bindTexture(gl.TEXTURE_2D, t ? t.tex : vide);
+      gl.uniform4f(u['b' + i], b ? b.x : 0, b ? b.y : 0, b ? b.w : 1, b ? b.h : 1);
+      gl.uniform2f(u['s' + i], t ? t.w : 1, t ? t.h : 1);
+    }
+  }
+
+  function dessiner() {
+    const k = mode === 'gl' ? ETAT.k : 0;
+    imgs[0].style.opacity = (1 - ETAT.poids) * (1 - k);
+    imgs[1].style.opacity = ETAT.poids * (1 - k);
+    if (mode !== 'gl') return;
+    const g = gl;
+    /* Au repos, la toile est retirée de l'affichage : sa seule présence fait rendre l'image
+       un peu plus douce par Chrome. Sans elle, l'image est rendue exactement comme le PNG seul. */
+    if (k <= 0) { if (!toile.hidden) toile.hidden = true; return; }
+    const sd = ETAT.flou * dpr;                               // écart-type du flou en pixels d'écran
+    const N = niveaux[sd > 5 ? 2 : sd > 2 ? 1 : 0];            // plus le flou est fort, plus la passe est petite
+    // 1. Source
+    let u = P.source.loc;
+    g.useProgram(P.source.p);
+    g.bindFramebuffer(g.FRAMEBUFFER, N.a.fbo);
+    g.viewport(0, 0, N.w, N.h);
+    lier(u, 0);
+    g.uniform2f(u.echelle, N.w / taille.w, N.h / taille.h);
+    g.uniform1f(u.hauteur, N.h);
+    g.uniform1f(u.poids, ETAT.poids);
+    g.uniform1f(u.depl, ETAT.depl);
+    g.uniform1f(u.temps, ETAT.temps);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    // 2 et 3. Flou horizontal puis vertical
+    u = P.flou.loc;
+    g.useProgram(P.flou.p);
+    g.activeTexture(g.TEXTURE0);
+    g.uniform1f(u.sigma, Math.max(ETAT.flou * N.w / taille.w, .3));
+    g.bindFramebuffer(g.FRAMEBUFFER, N.b.fbo); g.bindTexture(g.TEXTURE_2D, N.a.tex);
+    g.uniform2f(u.pas, 1 / N.w, 0);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    g.bindFramebuffer(g.FRAMEBUFFER, N.a.fbo); g.bindTexture(g.TEXTURE_2D, N.b.tex);
+    g.uniform2f(u.pas, 0, 1 / N.h);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    // 4. Seuil et teinte, sur la toile
+    u = P.final.loc;
+    g.useProgram(P.final.p);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.viewport(0, 0, toile.width, toile.height);
+    g.bindTexture(g.TEXTURE_2D, N.a.tex);
+    g.uniform2f(u.taille, toile.width, toile.height);
+    g.uniform1f(u.k, k);
+    g.uniform1f(u.seuil, ETAT.seuil);
+    g.uniform3f(u.teinte, TEINTE.r / 255, TEINTE.g / 255, TEINTE.b / 255);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    if (toile.hidden) toile.hidden = false;
+  }
+
+  // Deux surfaces de travail par résolution (pleine, moitié, quart), créées à chaque changement de taille
+  function preparerNiveaux() {
+    const g = gl;
+    niveaux.forEach(N => [N.a, N.b].forEach(c => { g.deleteFramebuffer(c.fbo); g.deleteTexture(c.tex); }));
+    const surface = (w, h) => {
+      const tex = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, tex);
+      g.texStorage2D(g.TEXTURE_2D, 1, g.R8, w, h);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      const fbo = g.createFramebuffer();
+      g.bindFramebuffer(g.FRAMEBUFFER, fbo);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex, 0);
+      return { tex, fbo };
+    };
+    niveaux = [1, .5, .25].map(k => {
+      const w = Math.max(1, Math.round(toile.width * k)), h = Math.max(1, Math.round(toile.height * k));
+      return { w, h, a: surface(w, h), b: surface(w, h) };
+    });
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+
+  function marquer() { sale = true; }
+  // Une seule image dessinée par rafraîchissement, et seulement si quelque chose a changé
+  gsap.ticker.add(() => { if (sale) { sale = false; dessiner(); } });
+
+  function redimensionner() {
+    taille = { w: zone.clientWidth || 1, h: zone.clientHeight || 1 };
+    couches.forEach((id, i) => { if (!id) return; boites[i] = boiteDe(specDe(id)); placer(imgs[i], specDe(id)); });
+    if (mode === 'gl') {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);       // l'encre est floue par nature : 2 pixels par point suffisent
+      const w = Math.round(taille.w * dpr), h = Math.round(taille.h * dpr);
+      if (toile.width !== w || toile.height !== h || !niveaux.length) { toile.width = w; toile.height = h; preparerNiveaux(); }
+    }
+    marquer();
+  }
+
+  const depart = (async () => {
+    if (location.protocol === 'file:' && !window.DESSINS) {
+      await new Promise(r => { const sc = document.createElement('script'); sc.src = 'assets/dessins.js'; sc.onload = sc.onerror = r; document.head.append(sc); });
+    }
+    const permis = location.protocol !== 'file:' || window.DESSINS;
+    if (permis && !/[?&]rendu=(svg|simple)/.test(location.search)) { try { demarrerGL(); } catch (e) { mode = 'simple'; } }
+    redimensionner();
+  })();
+
+  return {
+    pret: id => depart.then(() => charger(id)),
+    precharger: ids => depart.then(() => ids.forEach(charger)),
+    poser, marquer, redimensionner,
+    mode: () => mode
+  };
+})();
+
+/* La mue : la gravure s'efface sous l'encre, l'encre fond et se reforme en un autre spécimen,
+   puis s'efface à son tour sur la gravure d'origine. Au repos, il n'y a plus d'encre : seulement l'image.
+   L'encre est dans le bleu exact du site (DESSIN, lu dans --encre).
+   Le nouveau dessin prend la couche la moins visible : une mue interrompue repart d'où elle en est.
+   Le spécimen arrive dans la vue choisie (vue). */
+async function montrer(id) {
+  const k = cle(id, vue);
+  if (k === cleCourante) return;
+  const memeSpec = id === courant;
+  courant = id; cleCourante = k;
+  const s = SPECS[id], moi = ++jeton;
+  await rendu.pret(k);
+  if (moi !== jeton) return;
+  const couche = ETAT.poids >= .5 ? 0 : 1;
+  await rendu.poser(couche, k);
+  if (moi !== jeton) return;
+  if (tlMue) tlMue.kill();
+  /* Une autre vue du même spécimen : le contour ne bouge pas, seul le dessin se défait en encre et se refait,
+     en 0,8 s, l'encre à peine fondue. Les étiquettes et la barre d'échelle restent en place : leurs points
+     sont les mêmes sur toutes les vues. Seule la légende change. */
+  if (memeSpec) {
+    legende(s);
+    const reposer = () => { if (!etiquettes.children.length && detail.hidden) poserEtiquettes(s, reduit); };   // après une mue interrompue
+    if (reduit) { Object.assign(ETAT, { poids: couche, k: 0 }); rendu.marquer(); reposer(); return; }
+    tlMue = gsap.timeline({ onUpdate: rendu.marquer, onComplete: reposer })
+      .to(ETAT, { k: 1, duration: .16, ease: 'sine.inOut' }, 0)
+      .to(ETAT, { flou: 3, depl: 8, duration: .3, ease: 'sine.in' }, 0)
+      .to(ETAT, { poids: couche, duration: .28, ease: 'sine.inOut' }, .14)
+      .to(ETAT, { flou: BAVE.flou, depl: BAVE.depl, duration: .44, ease: 'power2.out' }, .3)
+      .to(ETAT, { k: 0, duration: .3, ease: 'sine.inOut' }, .48)
+      .fromTo(ETAT, { temps: 0 }, { temps: .8, duration: .8, ease: 'none' }, 0);
+    return;
+  }
+  effacerEtiquettes();
+  gsap.killTweensOf([figEl, echelle]);
+  gsap.to([figEl, echelle], { opacity: 0, duration: .15, onComplete: () => { legende(s); gsap.to([figEl, echelle], { opacity: 1, duration: .35, delay: .7 }); } });
+  jauge(s.strates);
+  if (reduit || premier) {
+    premier = false;
+    Object.assign(ETAT, { poids: couche, k: 0 });
+    rendu.marquer();
+    poserEtiquettes(s, reduit);
+    return;
+  }
+  /* 1,2 s, sans à-coup : la toile prend le relais de l'image, le dessin fond en encre, l'encre passe d'un animal
+     à l'autre au moment où elle est la plus fondue, puis se reforme et rend la place à l'image.
+     Chaque étape commence avant que la précédente finisse, sur des courbes douces ; l'encre coule tout du long. */
+  tlMue = gsap.timeline({ onUpdate: rendu.marquer, onComplete: () => poserEtiquettes(s) })
+    .to(ETAT, { k: 1, duration: .26, ease: 'sine.inOut' }, 0)
+    .to(ETAT, { flou: 8, depl: 15, duration: .44, ease: 'sine.in' }, 0)
+    .to(ETAT, { poids: couche, duration: .4, ease: 'sine.inOut' }, .24)
+    .to(ETAT, { flou: BAVE.flou, depl: BAVE.depl, duration: .68, ease: 'power2.out' }, .5)
+    .to(ETAT, { k: 0, duration: .4, ease: 'sine.inOut' }, .8)
+    .fromTo(ETAT, { temps: 0 }, { temps: 1.2, duration: 1.2, ease: 'none' }, 0);
+}
+
+/* ---------- Les vues du spécimen ----------
+   Trois boutons sous la planche : gravure, coupe anatomique, maillage 3D. La vue choisie vaut pour tout l'atlas :
+   en défilant, chaque spécimen arrive dans cette vue, et la mue passe de l'un à l'autre comme pour les gravures. */
+function choisirVue(v) {
+  if (v === vue || !(v === 'gravure' || FIG_VUE[v])) return;
+  vue = v;
+  $$('button', vuesEl).forEach(b => b.setAttribute('aria-pressed', b.dataset.vue === v));
+  if (courant) montrer(courant);
+  // Les autres spécimens dans cette vue, en tâche de fond : le défilement ne les attendra pas
+  if (v !== 'gravure') rendu.precharger(Object.keys(SPECS).sort((a, b) => SPECS[a].chap.localeCompare(SPECS[b].chap)).map(id => cle(id, v)));
+}
+vuesEl.addEventListener('click', e => { const b = e.target.closest('[data-vue]'); if (b) choisirVue(b.dataset.vue); });
+// Au survol, la vue du spécimen affiché se prépare : elle est prête quand le clic arrive
+vuesEl.addEventListener('pointerover', e => { const b = e.target.closest('[data-vue]'); if (b && courant) rendu.pret(cle(courant, b.dataset.vue)); });
+
+/* ---------- La jauge de strates ---------- */
+const jaugeOl = $('#jauge'), jaugeN = $('#jauge-n');
+jaugeOl.innerHTML = Array.from({ length: MAX_STRATES }, (_, i) => `<li style="--i:${i}"></li>`).join('');
+const barres = [...jaugeOl.children];
+function jauge(n) {
+  barres.forEach((b, i) => b.classList.toggle('plein', i < n));
+  jaugeN.textContent = `${String(n).padStart(2, '0')} strates sur ${MAX_STRATES}`;
+}
+
+/* ---------- Les chiffres ---------- */
+/* Un seul compte à la fois par chiffre, et le texte n'est réécrit que s'il change :
+   chaque réécriture oblige à refaire le filtre d'encre sur un chiffre de 200 px. */
+const comptes = new WeakMap();
+function compter(el) {
+  const v = parseFloat(el.dataset.valeur), d = +(el.dataset.dec || 0), out = $('.val', el);
+  const ecrire = n => { const t = fmt(d ? n : Math.round(n), d); if (out.textContent !== t) out.textContent = t; };
+  if (comptes.has(el)) comptes.get(el).kill();
+  if (reduit) { ecrire(v); return; }
+  const o = { n: 0 };
+  comptes.set(el, gsap.to(o, { n: v, duration: 1.1, ease: 'power3.out', onUpdate: () => ecrire(o.n) }));
+}
+
+/* Les spécimens dans l'ordre de leur code (MM‑01 à MM‑08), pour l'index et l'échelle */
+const ORDRE = Object.keys(SPECS).sort((a, b) => SPECS[a].code.localeCompare(SPECS[b].code));
+
+/* ---------- Index ---------- */
+$('#index').innerHTML = ORDRE.map(id => {
+  const s = SPECS[id];
+  return `<tr><td class="mono">${s.code}</td><td><button type="button" class="nom" data-aller="${s.chap}">${s.nom}</button><span class="latin mono">${s.latin}</span></td><td>${s.manif}</td><td>${s.lieu}</td><td>${STADES[s.stade]}</td><td class="n">${s.strates}</td><td class="n">${epaisseur(s.ep)}</td><td class="n">${longueur(s.lon)}</td></tr>`;
+}).join('');
+
+/* ---------- Échelle ----------
+   Des silhouettes en image, posées sur un même sol, à la même échelle, jamais déformées.
+   Spécimens : la silhouette tirée de la gravure (Codex), à la taille de sa barre d'échelle.
+   Autres espèces et humain : silhouettes de profil générées par IA (ChatGPT via Codex), dans assets/silhouettes/.
+   Elles arrivent par assets/silhouettes.js, en data URI : un masque CSS refuse les fichiers locaux ouverts
+   par double-clic. Pour le régénérer après avoir changé une image : python ../../outils-images-ia/v3/data_uri.py assets
+   L'image sert de masque : la couleur et la trame viennent du CSS (teinte, aplat ou hachure). */
+const SIL = window.SILHOUETTES || {};
+const masque = id => SIL[id] ? `url("${SIL[id].src}")` : 'none';
+/* La place réelle d'une silhouette, en cm, sans la déformer :
+   largeur donnée (spécimens), sinon la hauteur pour une silhouette debout, la longueur pour une silhouette couchée.
+   Une silhouette dressée mais plus large que haute (le cobra royal, capuchon levé, le reste du corps au sol)
+   se règle sur sa hauteur : sa largeur n'est pas la longueur du serpent, qui s'enroule. */
+const DRESSEES = new Set(['cobra-royal']);
+function boite(e) {
+  const s = SIL[e.sil];
+  if (!s) return [e.lon, e.h];
+  const r = s.h / s.w;
+  if (e.larg) return [e.larg, e.larg * r];
+  return r >= 1 || DRESSEES.has(e.sil) ? [e.h / r, e.h] : [e.lon, e.lon * r];
+}
+
+/* L'humain de référence, toujours présent */
+const HUMAIN = { nom: 'Humain', latin: 'Homo sapiens', sil: 'humain', lon: 60, h: 175, kg: 70, peau: 'Peau nue, poils fins', milieu: 'Partout', taille: 175 };
+/* Les spécimens de l'atlas. Hauteurs et poids inventés comme le reste de l'atlas.
+   larg : largeur réelle de la gravure, lue sur sa barre d'échelle (SPECS.ech). */
+const ECH = {
+  varan:     { larg: 263, h: 45,  kg: 95,   peau: 'Plaques minérales, 9 strates' },
+  gecko:     { larg: 12.5, h: 3,  kg: .03,  peau: '4 strates sur tout le corps' },
+  cobra:     { larg: 77,  h: 60,  kg: 8,    peau: 'Capuchon en tuiles de pierre' },
+  langue:    { larg: 41.7,  h: 30,  kg: .17,  peau: 'Langue figée en 16 strates' },
+  tortue:    { larg: 111, h: 35,  kg: 110,  peau: 'Carapace couverte de cristaux' },
+  crocodile: { larg: 154, h: 30,  kg: 45,   peau: 'Plaques irrégulières, queue en massue' },
+  pics:      { larg: 33.3, h: 12, kg: .4,   peau: 'Strates dressées en pointes' },
+  pierre:    { larg: 27.8, h: 10, kg: 1.2,  peau: 'Pattes prises dans la pierre' }
+};
+/* Les autres espèces, réelles : mesures d'un adulte moyen. lon : longueur totale (queue comprise), h : hauteur debout ou au garrot. */
+const ESPECES = [
+  ['Chat domestique', 'Felis catus', 'chat', 75, 25, 4.5, 'Pelage court', 'Maisons', 'chat'],
+  ['Chien (labrador)', 'Canis familiaris', 'chien', 110, 57, 32, 'Pelage ras', 'Maisons', 'chien'],
+  ['Loup gris', 'Canis lupus', 'loup', 180, 80, 40, 'Pelage épais', 'Forêts, toundra'],
+  ['Renard roux', 'Vulpes vulpes', 'renard', 110, 40, 7, 'Pelage roux, queue touffue', 'Forêts, villes'],
+  ['Lion', 'Panthera leo', 'lion', 300, 120, 190, 'Pelage fauve, crinière', 'Savane'],
+  ['Tigre', 'Panthera tigris', 'tigre', 330, 105, 220, 'Pelage rayé', 'Forêts d’Asie'],
+  ['Guépard', 'Acinonyx jubatus', 'guepard', 200, 85, 50, 'Pelage tacheté', 'Savane'],
+  ['Cheval', 'Equus caballus', 'cheval', 250, 165, 500, 'Pelage ras, crinière', 'Prairies'],
+  ['Zèbre', 'Equus quagga', 'zebre', 250, 140, 350, 'Pelage rayé', 'Savane'],
+  ['Vache', 'Bos taurus', 'vache', 250, 145, 700, 'Pelage ras', 'Prairies'],
+  ['Mouton', 'Ovis aries', 'mouton', 150, 90, 80, 'Laine', 'Prairies'],
+  ['Sanglier', 'Sus scrofa', 'sanglier', 160, 90, 100, 'Soies raides', 'Forêts', 'cochon'],
+  ['Cerf élaphe', 'Cervus elaphus', 'cerf', 230, 130, 180, 'Pelage brun, bois', 'Forêts', 'biche'],
+  ['Chameau', 'Camelus bactrianus', 'chameau', 300, 210, 500, 'Laine épaisse, deux bosses', 'Déserts', 'dromadaire'],
+  ['Ours brun', 'Ursus arctos', 'ours-brun', 250, 130, 400, 'Fourrure épaisse', 'Forêts, montagnes', 'ours'],
+  ['Ours polaire', 'Ursus maritimus', 'ours-polaire', 260, 140, 450, 'Fourrure blanche', 'Banquise', 'ours blanc'],
+  ['Panda géant', 'Ailuropoda melanoleuca', 'panda', 170, 90, 110, 'Fourrure noire et blanche', 'Forêts de bambous'],
+  ['Rhinocéros blanc', 'Ceratotherium simum', 'rhinoceros', 400, 180, 2300, 'Peau épaisse et nue', 'Savane'],
+  ['Hippopotame', 'Hippopotamus amphibius', 'hippopotame', 400, 150, 1500, 'Peau nue', 'Fleuves d’Afrique'],
+  ['Lapin', 'Oryctolagus cuniculus', 'lapin', 45, 22, 2, 'Fourrure douce', 'Prairies', 'lièvre'],
+  ['Hérisson', 'Erinaceus europaeus', 'herisson', 28, 12, .8, 'Piquants', 'Jardins, haies'],
+  ['Rat', 'Rattus norvegicus', 'rat', 40, 8, .3, 'Pelage ras, queue nue', 'Villes'],
+  ['Souris', 'Mus musculus', 'souris', 17, 4, .02, 'Pelage ras, queue nue', 'Maisons, champs'],
+  ['Éléphant d’Afrique', 'Loxodonta africana', 'elephant-afrique', 650, 330, 6000, 'Peau ridée et nue', 'Savane', 'elephant'],
+  ['Éléphant d’Asie', 'Elephas maximus', 'elephant-asie', 550, 280, 4000, 'Peau ridée et nue', 'Forêts d’Asie'],
+  ['Girafe', 'Giraffa camelopardalis', 'girafe', 450, 550, 1200, 'Pelage en plaques', 'Savane'],
+  ['Gorille', 'Gorilla gorilla', 'gorille', 90, 170, 160, 'Poils noirs, peau nue au torse', 'Forêts d’Afrique', 'singe'],
+  ['Chimpanzé', 'Pan troglodytes', 'chimpanze', 70, 120, 50, 'Poils noirs', 'Forêts d’Afrique', 'singe'],
+  ['Orang-outan', 'Pongo pygmaeus', 'orang-outan', 90, 140, 80, 'Poils roux, longs', 'Forêts de Bornéo', 'singe'],
+  ['Autruche', 'Struthio camelus', 'autruche', 200, 250, 120, 'Plumes, cou nu', 'Savane'],
+  ['Manchot empereur', 'Aptenodytes forsteri', 'manchot', 60, 115, 30, 'Plumes serrées', 'Antarctique', 'pingouin'],
+  ['Flamant rose', 'Phoenicopterus roseus', 'flamant', 120, 140, 3, 'Plumes roses', 'Lagunes'],
+  ['Aigle royal', 'Aquila chrysaetos', 'aigle', 80, 75, 5, 'Plumes brunes', 'Montagnes'],
+  ['Poule', 'Gallus gallus', 'poule', 45, 45, 2.5, 'Plumes', 'Fermes', 'coq'],
+  ['Chouette effraie', 'Tyto alba', 'chouette', 35, 35, .4, 'Plumes claires', 'Granges, clochers', 'hibou'],
+  ['Pigeon biset', 'Columba livia', 'pigeon', 33, 30, .35, 'Plumes grises', 'Villes'],
+  ['Moineau', 'Passer domesticus', 'moineau', 15, 14, .03, 'Plumes brunes', 'Villes'],
+  ['Crocodile du Nil', 'Crocodylus niloticus', 'crocodile-nil', 500, 60, 500, 'Écailles et plaques osseuses', 'Fleuves d’Afrique'],
+  ['Alligator', 'Alligator mississippiensis', 'alligator', 400, 50, 350, 'Écailles et plaques osseuses', 'Marais de Floride'],
+  ['Varan du Nil', 'Varanus niloticus', 'varan-nil', 200, 35, 15, 'Écailles fines', 'Fleuves d’Afrique'],
+  ['Iguane vert', 'Iguana iguana', 'iguane', 170, 25, 5, 'Écailles, crête dorsale', 'Forêts tropicales'],
+  ['Caméléon panthère', 'Furcifer pardalis', 'cameleon', 40, 12, .15, 'Écailles qui changent de couleur', 'Madagascar', 'cameleon'],
+  ['Gecko léopard', 'Eublepharis macularius', 'gecko-leopard', 22, 5, .07, 'Écailles granuleuses', 'Déserts d’Asie'],
+  ['Lézard des murailles', 'Podarcis muralis', 'lezard-murailles', 20, 3, .01, 'Écailles fines', 'Murs, rocailles', 'lezard'],
+  ['Salamandre tachetée', 'Salamandra salamandra', 'salamandre', 18, 3, .04, 'Peau lisse et humide', 'Forêts humides'],
+  ['Axolotl', 'Ambystoma mexicanum', 'axolotl', 25, 4, .1, 'Peau lisse, branchies', 'Lacs de Mexico'],
+  ['Python réticulé', 'Malayopython reticulatus', 'python', 650, 20, 75, 'Écailles lisses', 'Forêts d’Asie', 'serpent'],
+  ['Anaconda vert', 'Eunectes murinus', 'anaconda', 550, 30, 100, 'Écailles lisses', 'Marais d’Amazonie'],
+  ['Cobra royal', 'Ophiophagus hannah', 'cobra-royal', 400, 120, 9, 'Écailles lisses, capuchon', 'Forêts d’Asie'],
+  ['Vipère aspic', 'Vipera aspis', 'vipere', 60, 4, .1, 'Écailles carénées', 'Rocailles'],
+  ['Couleuvre à collier', 'Natrix helvetica', 'couleuvre', 110, 5, .3, 'Écailles carénées', 'Bords de l’eau'],
+  ['Tortue des Galápagos', 'Chelonoidis niger', 'tortue-galapagos', 150, 70, 250, 'Carapace bombée', 'Îles Galápagos', 'tortue geante'],
+  ['Tortue d’Hermann', 'Testudo hermanni', 'tortue-hermann', 20, 10, 1, 'Carapace bombée', 'Garrigue'],
+  ['Tortue luth', 'Dermochelys coriacea', 'tortue-luth', 180, 70, 500, 'Carapace de cuir', 'Océans'],
+  ['Requin blanc', 'Carcharodon carcharias', 'requin-blanc', 500, 150, 1100, 'Peau rugueuse', 'Océans', 'requin'],
+  ['Requin-baleine', 'Rhincodon typus', 'requin-baleine', 1200, 300, 19000, 'Peau tachetée', 'Océans tropicaux'],
+  ['Thon rouge', 'Thunnus thynnus', 'thon', 250, 70, 400, 'Écailles fines', 'Océans', 'thon'],
+  ['Saumon atlantique', 'Salmo salar', 'saumon', 80, 20, 5, 'Écailles argentées', 'Rivières, océans', 'saumon'],
+  ['Poisson rouge', 'Carassius auratus', 'poisson-rouge', 15, 6, .1, 'Écailles orangées', 'Bassins'],
+  ['Baleine bleue', 'Balaenoptera musculus', 'baleine-bleue', 2600, 500, 150000, 'Peau lisse', 'Océans', 'baleine'],
+  ['Cachalot', 'Physeter macrocephalus', 'cachalot', 1600, 350, 45000, 'Peau ridée', 'Océans'],
+  ['Orque', 'Orcinus orca', 'orque', 800, 180, 5500, 'Peau lisse, noire et blanche', 'Océans', 'epaulard'],
+  ['Grand dauphin', 'Tursiops truncatus', 'dauphin', 300, 70, 300, 'Peau lisse', 'Océans', 'dauphin'],
+  ['Phoque veau-marin', 'Phoca vitulina', 'phoque', 180, 50, 100, 'Pelage ras', 'Côtes', 'phoque'],
+  ['Mygale de Goliath', 'Theraphosa blondi', 'mygale', 28, 8, .17, 'Poils urticants', 'Forêts d’Amazonie', 'araignee'],
+  ['Scarabée Goliath', 'Goliathus goliatus', 'scarabee', 10, 4, .1, 'Carapace dure', 'Forêts d’Afrique', 'scarabee'],
+  ['Abeille domestique', 'Apis mellifera', 'abeille', 1.5, .6, .0001, 'Poils fins', 'Prairies', 'abeille'],
+  ['Fourmi rousse', 'Formica rufa', 'fourmi', .8, .3, .00001, 'Carapace dure', 'Forêts', 'fourmi']
+].map(([nom, latin, sil, lon, h, kg, peau, milieu, alias = '']) => ({ nom, latin, sil, lon, h, kg, peau, milieu, alias, taille: Math.max(lon, h) }));
+
+const norm = t => [...t].map(c => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().charAt(0) || ' ').join('').replace(/[’'\-()]/g, ' ');
+const longCm = cm => cm < 1 ? `${fmt(cm * 10)} mm` : cm < 10 ? `${fmt(cm, cm % 1 ? 1 : 0)} cm` : cm < 100 ? `${fmt(cm)} cm` : `${fmt(cm / 100, cm % 100 ? (cm >= 1000 ? 1 : 2) : 0)} m`;
+const poids = kg => kg < .001 ? `${fmt(kg * 1e6)} mg` : kg < 1 ? `${fmt(kg * 1000)} g` : kg < 1000 ? `${fmt(kg, kg % 1 ? 1 : 0)} kg` : `${fmt(kg / 1000, kg % 1000 ? 1 : 0)} t`;
+const rapport = t => { const r = t / HUMAIN.taille; return r >= 1 ? `× ${fmt(r, r < 10 ? 1 : 0)}` : `1/${fmt(1 / r, 1 / r < 10 ? 1 : 0)}`; };
+const joli = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
+
+function specEch(id) {
+  const s = SPECS[id], e = ECH[id], lon = e.lon || s.lon;
+  return { nom: s.nom, latin: s.latin, sil: s.img, larg: e.larg, lon, h: e.h, kg: e.kg, peau: e.peau, milieu: s.lieu, note: e.note, taille: Math.max(lon, e.h) };
+}
+
+/* Recherche : le nom, l'autre nom courant et le nom latin. Début de mot d'abord, puis contenu, puis faute de frappe. */
+function lev(a, b) {
+  const v = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prec = v[0]; v[0] = i;
+    for (let j = 1; j <= b.length; j++) { const t = v[j]; v[j] = Math.min(v[j] + 1, v[j - 1] + 1, prec + (a[i - 1] === b[j - 1] ? 0 : 1)); prec = t; }
+  }
+  return v[b.length];
+}
+function score(q, cle) {
+  if (!cle) return 0;
+  if (cle === q) return 1000;
+  if (cle.startsWith(q)) return 900 - cle.length;
+  const mots = cle.split(/\s+/).filter(Boolean);
+  if (mots.some(m => m.startsWith(q))) return 800 - cle.length;
+  const i = cle.indexOf(q);
+  if (i >= 0) return 700 - i;
+  // Faute de frappe : on compare au début de chaque mot, sur des longueurs voisines (« elefan » → « elephan »)
+  if (q.length < 4) return 0;
+  let best = 0;
+  [cle, ...mots].forEach(m => {
+    for (let n = q.length - 1; n <= q.length + 2; n++) {
+      const p = m.slice(0, n);
+      if (p.length < 3) continue;
+      best = Math.max(best, 1 - lev(q, p) / Math.max(q.length, p.length));
+    }
+  });
+  return best >= .66 ? Math.round(best * 600) : 0;
+}
+ESPECES.forEach(e => { e.cles = [norm(e.nom), norm(e.alias), norm(e.latin)]; });
+function chercher(texte) {
+  const q = norm(texte).trim().replace(/\s+/g, ' ');
+  if (!q) return [];
+  return ESPECES.map(e => ({ e, n: Math.max(...e.cles.map((c, i) => score(q, c) - (i === 2 ? 50 : 0))) }))
+    .filter(r => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 6).map(r => ({ e: r.e, q }));
+}
+const echap = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function surligner(nom, q) {
+  const i = norm(nom).indexOf(q);
+  return i < 0 ? echap(nom) : `${echap(nom.slice(0, i))}<b>${echap(nom.slice(i, i + q.length))}</b>${echap(nom.slice(i + q.length))}`;
+}
+
+const ech = { spec: 'varan', autre: null };
+const scene = $('#ech-scene'), regle = $('#ech-regle'), sol = $('#ech-sol'), itemsEl = $('#ech-items'), loupesEl = $('#ech-loupes');
+const SLOTS = ['humain', 'spec', 'autre'];
+const vues = {};
+SLOTS.forEach(k => {
+  const item = document.createElement('div'); item.className = 'ech-item';
+  item.innerHTML = `<div class="ech-sil t-${k}"></div>`;
+  const etiq = document.createElement('div'); etiq.className = 'ech-etiq';
+  const haut = document.createElement('span'); haut.className = 'ech-haut mono';
+  itemsEl.append(item, etiq, haut);
+  vues[k] = { item, sil: item.firstChild, etiq, haut, f: null };
+});
+
+function poserEchelle() {
+  const lst = [['humain', HUMAIN], ['spec', specEch(ech.spec)]];
+  if (ech.autre) lst.push(['autre', ech.autre]);
+  const W = scene.clientWidth, H = scene.clientHeight;
+  if (!W || !H) return;
+  const etroit = W < 560;
+  const G = etroit ? 8 : 72, D = etroit ? 12 : 16, HAUT = etroit ? 184 : 48, BAS = etroit ? 120 : 84, GAP = etroit ? 12 : 24;
+  const dim = boite;
+  const Wd = W - G - D, Hd = H - HAUT - BAS, gaps = GAP * (lst.length - 1);
+  // Chaque colonne garde la place de son étiquette, sans dépasser sa part de la largeur
+  const MIN = Math.min(132, (Wd - gaps) / lst.length);
+  const somme = lst.reduce((t, [, e]) => t + dim(e)[0], 0);
+  let k = Math.min(Hd / Math.max(...lst.map(([, e]) => dim(e)[1])), (Wd - gaps) / somme);
+  for (let n = 0; n < 4; n++) {
+    const larg = lst.map(([, e]) => Math.max(dim(e)[0] * k, MIN));
+    if (larg.reduce((a, b) => a + b, 0) + gaps <= Wd + .5) break;
+    const grands = lst.filter(([, e]) => dim(e)[0] * k > MIN);
+    if (!grands.length) break;
+    k = Math.min(k, (Wd - gaps - MIN * (lst.length - grands.length)) / grands.reduce((t, [, e]) => t + dim(e)[0], 0));
+  }
+  const larg = lst.map(([, e]) => Math.max(dim(e)[0] * k, MIN));
+  let x = G + (Wd - larg.reduce((a, b) => a + b, 0) - gaps) / 2;
+
+  sol.style.bottom = BAS + 'px';
+  // Les graduations, de la même échelle que les silhouettes
+  const pas = joli((H - BAS - 16) / k / 5);
+  let lignes = '';
+  for (let v = pas; v * k <= H - BAS - 16; v += pas) lignes += `<div class="ech-ligne" style="bottom:${BAS + v * k}px"><span class="mono">${longCm(v)}</span></div>`;
+  regle.innerHTML = lignes;
+
+  loupesEl.innerHTML = '';
+  let nLoupes = 0;
+  const minus = ([, e]) => Math.max(dim(e)[0] * k, dim(e)[1] * k) < 18;
+  const nTiny = lst.filter(minus).length;
+  const bw = Math.min(176, (W - 32 - 12 * Math.max(nTiny - 1, 0)) / Math.max(nTiny, 1));
+  SLOTS.forEach(cle => {
+    const v = vues[cle], paire = lst.find(([c]) => c === cle);
+    const vis = !!paire;
+    v.item.style.opacity = v.etiq.style.opacity = v.haut.style.opacity = vis ? 1 : 0;
+    if (!vis) return;
+    const e = paire[1], [l, h] = dim(e), i = lst.indexOf(paire);
+    if (v.f !== e.sil) { v.sil.style.setProperty('--m', masque(e.sil)); v.f = e.sil; }
+    const w = l * k, hh = h * k;
+    Object.assign(v.item.style, { left: x + (larg[i] - w) / 2 + 'px', bottom: BAS + 'px', width: w + 'px', height: hh + 'px' });
+    v.etiq.style.left = x + 'px'; v.etiq.style.top = (H - BAS + 12) + 'px'; v.etiq.style.maxWidth = larg[i] + 'px';
+    v.etiq.innerHTML = `<span><span class="pastille t-${cle}"></span>${e.nom}</span><span class="mono">${e === HUMAIN ? `H ${longCm(e.h)}` : `L ${longCm(e.lon)} · H ${longCm(e.h)}`}</span>`;
+    v.haut.textContent = longCm(e.h);
+    // Pas de hauteur au-dessus d'un spécimen : la gravure est vue un peu d'en haut, sa hauteur n'est pas une hauteur au garrot
+    v.haut.style.opacity = minus(paire) || cle === 'spec' ? 0 : 1;
+    v.haut.style.left = x + (larg[i] - w) / 2 + 'px'; v.haut.style.bottom = BAS + hh + 6 + 'px';
+    // Trop petit pour être lu à cette échelle : une loupe en haut à droite
+    if (Math.max(w, hh) < 18) {
+      const cx = x + larg[i] / 2;
+      const kl = Math.min((bw - 36) / l, 72 / h);
+      const unite = joli(48 / kl);
+      const loupe = document.createElement('div');
+      loupe.className = 'ech-loupe';
+      loupe.style.right = 16 + nLoupes * (bw + 12) + 'px';
+      loupe.style.width = bw + 'px';
+      loupe.innerHTML = `<span class="mono">Loupe · ${e.nom.split(' (')[0]}</span>
+        <div class="ech-item" style="left:${(bw - l * kl) / 2}px;bottom:34px;width:${l * kl}px;height:${h * kl}px"><div class="ech-sil t-${cle}" style="--m:${masque(e.sil).replace(/"/g, "'")}"></div></div>
+        <div class="echelle"><span class="mono">${longCm(unite)}</span><span class="barre" style="width:${unite * kl}px"></span></div>`;
+      loupesEl.append(loupe);
+      const cible = document.createElement('span'); cible.className = 'ech-cible';
+      cible.style.left = cx + 'px'; cible.style.bottom = BAS + 'px';
+      loupesEl.append(cible);
+      nLoupes++;
+    }
+    x += larg[i] + GAP;
+  });
+
+  // La phrase et le tableau
+  const s = specEch(ech.spec), a = ech.autre;
+  const comp = (e) => {
+    const r = e.taille / HUMAIN.taille, i = 1 / r;
+    if (r >= 1.05) return `${fmt(r, r < 10 ? 1 : 0)} fois la taille d'un humain`;
+    if (r > .95) return `à peu près la taille d'un humain`;
+    if (i < 1.5) return `un peu moins que la taille d'un humain`;
+    return `${fmt(i, i < 10 ? 1 : 0)} fois plus petit qu'un humain`;
+  };
+  let phrase = `${s.nom}&nbsp;: ${longCm(s.taille)}${s.note ? ` (${s.note})` : ''}, soit ${comp(s)}.`;
+  if (a) phrase += ` ${a.nom}&nbsp;: ${longCm(a.taille)}, soit ${comp(a)}.`;
+  $('#ech-lead').innerHTML = phrase;
+  const cols = [['humain', HUMAIN], ['spec', s]];
+  if (a) cols.push(['autre', a]);
+  $('#ech-thead').innerHTML = `<tr><th class="mono">Mesure</th>${cols.map(([c, e]) => `<th class="mono"><span class="pastille t-${c}"></span>${e.nom}</th>`).join('')}${a ? '' : '<th class="mono">Autre espèce</th>'}</tr>`;
+  const lignesT = [
+    ['Longueur', e => e === HUMAIN ? '—' : longCm(e.lon) + (e.note ? ` (${e.note})` : '')],
+    ['Hauteur', e => longCm(e.h)],
+    ['Poids', e => poids(e.kg)],
+    ['Peau', e => e.peau],
+    ['Milieu', e => e.milieu],
+    ['Par rapport à l’humain', e => e === HUMAIN ? '1' : rapport(e.taille)]
+  ];
+  $('#ech-tbody').innerHTML = lignesT.map(([t, fn], i) => `<tr><td class="mono">${t}</td>${cols.map(([, e]) => `<td>${fn(e)}</td>`).join('')}${a ? '' : `<td>${i ? '' : 'Cherchez une espèce ci-dessus'}</td>`}</tr>`).join('');
+}
+
+const echChoix = $('#ech-choix');
+echChoix.innerHTML = ORDRE.map(id => `<button type="button" data-id="${id}" aria-pressed="${id === ech.spec}">${SPECS[id].court}</button>`).join('');
+echChoix.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  ech.spec = b.dataset.id;
+  $$('button', echChoix).forEach(x => x.setAttribute('aria-pressed', x === b));
+  poserEchelle();
+});
+
+const champ = $('#ech-q'), liste = $('#ech-sugg'), effacer = $('#ech-effacer');
+let resultats = [], actif = -1;
+function fermer() { liste.hidden = true; champ.setAttribute('aria-expanded', 'false'); champ.removeAttribute('aria-activedescendant'); actif = -1; }
+function proposer() {
+  resultats = chercher(champ.value);
+  actif = -1;
+  if (!champ.value.trim()) { fermer(); return; }
+  liste.innerHTML = resultats.length
+    ? resultats.map(({ e, q }, i) => `<li role="option" id="ech-o${i}" aria-selected="false" data-i="${i}"><span>${surligner(e.nom, q)}</span><span class="mono">${e.latin} · ${longCm(e.taille)}</span></li>`).join('')
+    : `<li class="vide" role="option" aria-disabled="true">Aucune espèce proche. Essayez chat, girafe ou requin.</li>`;
+  liste.hidden = false; champ.setAttribute('aria-expanded', 'true');
+}
+function marquerActif(i) {
+  actif = i;
+  $$('li', liste).forEach((li, j) => li.setAttribute('aria-selected', j === i));
+  if (i >= 0) champ.setAttribute('aria-activedescendant', `ech-o${i}`); else champ.removeAttribute('aria-activedescendant');
+}
+function choisir(e) {
+  ech.autre = e; champ.value = e.nom; effacer.hidden = false;
+  fermer(); poserEchelle();
+}
+champ.addEventListener('input', () => { proposer(); effacer.hidden = !champ.value; });
+champ.addEventListener('focus', () => { if (champ.value && (!ech.autre || champ.value !== ech.autre.nom)) proposer(); });
+champ.addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+    if (liste.hidden) proposer();
+    if (!resultats.length) return;
+    ev.preventDefault();
+    const n = resultats.length;
+    marquerActif(ev.key === 'ArrowDown' ? (actif + 1) % n : (actif - 1 + n) % n);
+  } else if (ev.key === 'Enter') {
+    if (!liste.hidden && resultats.length) { ev.preventDefault(); choisir(resultats[Math.max(actif, 0)].e); }
+  } else if (ev.key === 'Escape') fermer();
+});
+champ.addEventListener('blur', () => setTimeout(fermer, 120));
+liste.addEventListener('mousedown', ev => ev.preventDefault());   // garder le focus dans le champ
+liste.addEventListener('click', ev => { const li = ev.target.closest('li[data-i]'); if (li) choisir(resultats[+li.dataset.i].e); });
+effacer.addEventListener('click', () => { ech.autre = null; champ.value = ''; effacer.hidden = true; fermer(); poserEchelle(); champ.focus(); });
+poserEchelle();
+let attenteEch;
+addEventListener('resize', () => { clearTimeout(attenteEch); attenteEch = setTimeout(poserEchelle, 150); });
+
+/* ---------- Vue détaillée d'une partie ----------
+   Un clic sur une étiquette : la gravure grossit autour du point, puis une gravure plus fine de la partie
+   (générée par IA, ChatGPT via Codex, d'après la gravure d'origine, remise au bleu exact du site) prend le relais
+   à pleine résolution. Une description suit. Un défilement, Échap ou un clic sur l'image referment.
+   Images : assets/details/<gravure>-<n>.webp (WebP sans perte, le bleu exact du site), dans l'ordre des points de SPECS. */
+const DETAILS = {
+  varan: [
+    'Les écailles du dos ont durci en plaques empilées, neuf strates au plus épais. Chaque plaque garde la forme de l’écaille d’origine, mais ses bords se fendent comme de l’ardoise.',
+    'Sur la queue, les plaques se font plus petites et plus fines vers la pointe, qui reste souple : le varan s’en sert encore pour frapper.',
+    'Les griffes poussent et s’usent trop vite pour que la mue s’y fixe. Elles restent libres, et le varan peut encore creuser et déchirer ses proies.'
+  ],
+  gecko: [
+    'Quatre strates fines couvrent tout le corps, de la tête au bout de la queue, comme des courbes de niveau. Elles restent souples entre les vertèbres, ce qui laisse le gecko grimper.',
+    'Les lamelles adhésives sous les doigts muent à part et ne retiennent aucun dépôt. Le gecko tient toujours aux parois verticales.',
+    'Au bout de la queue, les strates s’enroulent en vrille. La queue ne se détache plus pour échapper à un prédateur : elle est devenue trop rigide.'
+  ],
+  cobra: [
+    'Chaque écaille du capuchon s’épaissit et recouvre la suivante, comme une toiture. Le capuchon ne se replie plus tout à fait : la posture de menace devient permanente.',
+    'Les larges écailles du ventre frottent le sol à chaque mouvement. La mue s’y use avant de durcir : elles restent lisses et le cobra rampe normalement.',
+    'Sur les anneaux posés au sol, quelques plaques isolées commencent à se former. C’est par là que la mutation gagne le reste du corps.'
+  ],
+  langue: [
+    'Seize mues de la langue sont restées soudées les unes aux autres. Chaque strate est plus fine qu’une feuille de papier : ensemble, elles ont raidi la langue hors de la bouche.',
+    'Le bout collant, qui saisissait les insectes, s’est refermé en une boule de pierre poreuse. Son poids tire la langue vers le bas.',
+    'Sans sa langue pour chasser, le caméléon maigrit : les côtes se dessinent sous une peau restée intacte, sans aucune strate.'
+  ],
+  tortue: [
+    'Les cristaux naissent au centre des écailles de la carapace et grossissent jusqu’à 52 mm. Ils servent à briser la roche pour atteindre les mollusques.',
+    'Le bord de la carapace s’est durci en une lame dentée. Il racle les récifs et coupe les algues, mais accroche aussi les filets.',
+    'Des croûtes minérales alourdissent les ailerons. La nage se déséquilibre : la tortue tourne plus lentement et remonte respirer moins souvent.'
+  ],
+  crocodile: [
+    'Les strates naissent des écailles et des plaques osseuses du dos, avec des épaisseurs inégales. Le dos ressemble à un pavage cassé.',
+    'Le bout de la queue s’est refermé en une boule de pierre de 14 cm. Elle sert à assommer les proies et déplace le centre de gravité de l’animal.',
+    'La tête mue plus souvent que le reste du corps : seuls quelques grains se fixent près de la nuque. Les mâchoires gardent toute leur force.'
+  ],
+  pics: [
+    'Douze strates se redressent en pointes le long du dos et de la queue. Chaque pointe est un empilement de mues, plus haute au centre du dos.',
+    'Sur les pattes, les strates s’empilent en coussins, comme des coquilles d’huître. Leur poids empêche l’animal de grimper.',
+    'L’œil reste dégagé, avec sa pupille verticale de chasseur nocturne. C’est l’un des rares indices sur son espèce : un gecko, sans doute.'
+  ],
+  pierre: [
+    'Le dos s’est fendu en grandes plaques. Les fissures suivent les plis que faisait la peau quand l’animal bougeait encore.',
+    'Chaque patte disparaît dans 6,5 cm de pierre. L’animal ne se déplace presque plus et se nourrit de ce qui passe à sa portée.',
+    'Une strate opaque recouvre l’œil. L’animal ne voit plus que des ombres et chasse aux vibrations.'
+  ]
+};
+const detail = $('#detail'), detailFig = $('#detail-fig'), detailImg = $('#detail-img'), encreEl = $('.encre');
+const imageDetail = (s, i) => `assets/details/${s.img}-${i + 1}.webp`;
+const dejaCharges = new Set();
+const prechargerDetails = id => { const s = SPECS[id]; if (!s || dejaCharges.has(id)) return; dejaCharges.add(id); s.pts.forEach((_, i) => { new Image().src = imageDetail(s, i); }); };
+let detailOuvert = -1, tlDetail = null, retourFocus = null;
+
+async function ouvrirDetail(i) {
+  const id = courant, s = SPECS[id];
+  if (!s || !s.pts[i]) return;
+  evolution.arreter();
+  const bascule = detailOuvert >= 0;          // d'une partie à l'autre, sans refaire le zoom
+  detailOuvert = i;
+  if (!bascule) retourFocus = document.activeElement;
+  const [x, y, titre] = s.pts[i];
+  detailImg.src = imageDetail(s, i);
+  detailImg.alt = `Vue détaillée, ${titre.toLowerCase()} : ${s.nom}`;
+  $('#detail-n').textContent = `Détail ${i + 1}/${s.pts.length} · ${s.code} · ${s.nom}`;
+  $('#detail-titre').textContent = titre;
+  $('#detail-desc').textContent = DETAILS[id][i];
+  $('#detail-nav').innerHTML = '<span class="mono">Voir aussi</span>'
+    + s.pts.map(([, , t], j) => j === i ? '' : `<button type="button" class="lien" data-detail="${j}">${t}</button>`).join('')
+    + '<button type="button" class="lien fermer" data-fermer>Fermer</button>';
+  // L'image est décodée avant l'animation : le zoom ne montre jamais une image à moitié chargée
+  let manque = false;
+  try { await detailImg.decode(); } catch (e) { manque = true; }   // image absente : on garde la gravure grossie et le texte
+  detail.classList.toggle('sans-image', manque);
+  if (detailOuvert !== i || courant !== id) return;
+  if (tlDetail) tlDetail.kill();
+  document.body.classList.add('detail-ouvert');
+  detail.hidden = false;
+  const texte = [...$('.detail-texte').children];
+  const focus = () => { const f = $('[data-fermer]', detail); f && f.focus({ preventScroll: true }); };
+  if (reduit) { gsap.set(detail, { opacity: 1 }); gsap.set([traits, etiquettes, figEl, echelle], { opacity: 0 }); focus(); return; }
+  if (bascule) {
+    tlDetail = gsap.timeline({ onComplete: focus })
+      .fromTo(detailImg, { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1, duration: .5, ease: 'power3.out' }, 0)
+      .fromTo(texte, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: .3, stagger: .05, ease: 'power3.out' }, .05);
+    return;
+  }
+  // Le point dans la zone, puis dans le cadre de l'image : la gravure grossit autour de lui, le détail en sort
+  const b = boiteDe(s), px = b.x + b.w * x / 100, py = b.y + b.h * y / 100;
+  const rz = zone.getBoundingClientRect(), rf = detailFig.getBoundingClientRect();
+  gsap.set(encreEl, { transformOrigin: `${px}px ${py}px` });
+  gsap.set(detailImg, { transformOrigin: `${rz.left + px - rf.left}px ${rz.top + py - rf.top}px` });
+  tlDetail = gsap.timeline({ onComplete: focus })
+    .to([traits, etiquettes, figEl, echelle], { opacity: 0, duration: .2, ease: 'power2.out' }, 0)
+    .to(encreEl, { scale: 2.6, duration: .75, ease: 'power3.inOut' }, 0)
+    .fromTo(detail, { opacity: 0 }, { opacity: 1, duration: .4, ease: 'power2.out' }, .35)
+    .fromTo(detailImg, { opacity: 0, scale: .45 }, { opacity: 1, scale: 1, duration: .8, ease: 'power3.out' }, .35)
+    .fromTo(texte, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .35, stagger: .06, ease: 'power3.out' }, .7);
+}
+
+function fermerDetail(instant) {
+  if (detailOuvert < 0) return;
+  detailOuvert = -1;
+  if (tlDetail) tlDetail.kill();
+  const fin = () => {
+    detail.hidden = true;
+    document.body.classList.remove('detail-ouvert');
+    gsap.set(encreEl, { scale: 1 });
+    gsap.set([traits, etiquettes, figEl, echelle], { opacity: 1 });
+  };
+  if (instant || reduit) fin();
+  else tlDetail = gsap.timeline({ onComplete: fin })
+    .to(detail, { opacity: 0, duration: .3, ease: 'power2.in' }, 0)
+    .to(encreEl, { scale: 1, duration: .6, ease: 'power3.inOut' }, .1)
+    .to([traits, etiquettes, figEl, echelle], { opacity: 1, duration: .3, ease: 'power2.out' }, .5);
+  if (!instant && retourFocus && retourFocus.isConnected) retourFocus.focus({ preventScroll: true });
+  retourFocus = null;
+}
+
+[etiquettes, traits].forEach(el => el.addEventListener('click', e => {
+  const cible = e.target.closest('[data-i]');
+  if (cible) ouvrirDetail(+cible.dataset.i);
+}));
+detail.addEventListener('click', e => {
+  const autre = e.target.closest('[data-detail]');
+  if (autre) { ouvrirDetail(+autre.dataset.detail); return; }
+  if (e.target.closest('[data-fermer]') || e.target.closest('#detail-fig')) fermerDetail();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && detailOuvert >= 0) fermerDetail(); });
+// Reprendre le défilement referme la vue : le récit continue là où il en était
+addEventListener('wheel', () => { if (detailOuvert >= 0) fermerDetail(); }, { passive: true });
+addEventListener('touchmove', e => { if (detailOuvert >= 0 && !detail.contains(e.target)) fermerDetail(); }, { passive: true });
+
+/* ---------- L'évolution d'un spécimen ----------
+   Un spécimen qui a ses stades (SPECS[id].stades) reçoit un bouton « Voir son évolution » au-dessus de sa planche.
+   Il ouvre, posé sur la planche, un encart avec la vidéo de la mue : générée par IA (Hailuo) d'après les trois gravures
+   des stades, puis nettoyée (le gecko seul, une seule encre, le bleu exact du site, sur le papier du site).
+   La frise, le compte des strates et la jauge suivent la vidéo ; à la fin, l'image reste sur le corps entier.
+   On reste dans le chapitre : l'encart se ferme avec Fermer, Échap, un clic à côté, un autre chapitre,
+   ou une vue de détail. La vidéo n'est chargée qu'au chapitre du spécimen. */
+const evolution = (() => {
+  const boite = $('#evo'), voir = $('#evo-voir'), carte = $('#evo-carte'), voile = $('#evo-voile');
+  const video = $('#evo-video'), titreEl = $('#evo-titre'), revoir = $('#evo-revoir'), fermerBt = $('#evo-fermer');
+  const etapesEl = $('#evo-etapes'), plein = $('#evo-plein'), compteEl = $('#evo-compte');
+  let id = null, ouvert = false, aJouer = null, lancer = null, retour = null, boucle = 0;
+  let dernier = '', etape = -1, strate = -1;
+
+  function charger(s) {
+    const v = s.stades.video;
+    if (video.dataset.v === v) return;
+    video.dataset.v = v;
+    video.poster = `assets/video/${v}-debut.webp`;
+    video.preload = 'auto';
+    video.src = `assets/video/${v}.mp4`;
+  }
+
+  // La frise, le compte et la jauge, d'après l'instant de la vidéo ; le texte n'est réécrit que s'il change
+  function suivre() {
+    const s = id && SPECS[id]; if (!s) return;
+    const [t0, t1, t2] = s.stades.temps, st = s.stades.strates, t = video.currentTime || 0;
+    plein.style.transform = `scaleX(${(video.duration ? Math.min(1, t / video.duration) : 0).toFixed(4)})`;
+    const k = t < t0 ? 0 : t < t1 ? 1 : 2;
+    if (k !== etape) { etape = k; [...etapesEl.children].forEach((li, i) => li.classList.toggle('actif', i === k)); }
+    const a = t <= t0 ? 0 : t <= t1 ? (t - t0) / (t1 - t0) : 1 + Math.min(1, (t - t1) / (t2 - t1));   // 0 sain, 1 ruban, 2 corps entier
+    const n = Math.round(a <= 1 ? st[0] + (st[1] - st[0]) * a : st[1] + (st[2] - st[1]) * (a - 1));
+    const mois = Math.round(s.ans * 12 * a / 2);
+    const txt = `${n} strate${n > 1 ? 's' : ''} · ${mois < 12 ? `${mois} mois` : `${fmt(mois / 12, mois % 12 ? 1 : 0)} an${mois >= 24 ? 's' : ''}`}`;
+    if (txt !== dernier) { dernier = txt; compteEl.textContent = txt; }
+    if (n !== strate) { strate = n; if (ouvert) jauge(n); }
+  }
+  function tic() { suivre(); boucle = !video.paused && !video.ended ? requestAnimationFrame(tic) : 0; }
+  video.addEventListener('play', () => { if (!boucle) boucle = requestAnimationFrame(tic); });
+  video.addEventListener('seeked', suivre);
+  video.addEventListener('ended', () => { suivre(); if (ouvert) revoir.hidden = false; });
+
+  function ouvrir() {
+    const spec = id;
+    if (!spec || courant !== spec || detailOuvert >= 0) return;
+    charger(SPECS[spec]);
+    if (!ouvert) {
+      ouvert = true;
+      retour = document.activeElement;
+      zone.classList.add('evo-ouvert');
+      carte.hidden = voile.hidden = false;
+      gsap.killTweensOf([carte, voile]);
+      // L'encart est visible tout de suite (en transparence) : « Fermer » peut recevoir le focus
+      if (reduit) gsap.set([carte, voile], { autoAlpha: 1, y: 0 });
+      else {
+        gsap.fromTo(voile, { autoAlpha: 0 }, { autoAlpha: 1, duration: .3, ease: 'power2.out' });
+        gsap.fromTo(carte, { opacity: 0, visibility: 'visible', y: 12 }, { opacity: 1, y: 0, duration: .45, ease: 'power3.out', delay: .05 });
+      }
+      fermerBt.focus({ preventScroll: true });
+    }
+    revoir.hidden = true;
+    video.pause();
+    video.currentTime = 0;
+    strate = -1; suivre();
+    // La vidéo part une fois l'encart posé : on ne manque pas le corps sain
+    if (lancer) lancer.kill();
+    lancer = gsap.delayedCall(reduit ? 0 : .35, () => {
+      lancer = null;
+      const p = video.play();
+      if (p) p.catch(() => { revoir.hidden = false; });
+    });
+  }
+
+  function fermer(instant) {
+    if (!ouvert) return;
+    ouvert = false;
+    if (lancer) { lancer.kill(); lancer = null; }
+    video.pause();
+    zone.classList.remove('evo-ouvert');
+    gsap.killTweensOf([carte, voile]);
+    const fin = () => { carte.hidden = voile.hidden = true; };
+    if (instant || reduit) { gsap.set([carte, voile], { autoAlpha: 0 }); fin(); }
+    else {
+      gsap.to(carte, { autoAlpha: 0, y: 8, duration: .2, ease: 'power2.in' });
+      gsap.to(voile, { autoAlpha: 0, duration: .25, ease: 'power2.out', onComplete: fin });
+    }
+    const s = SPECS[courant]; if (s) jauge(s.strates);
+    if (!instant && retour && document.contains(retour)) retour.focus({ preventScroll: true });
+    retour = null;
+  }
+
+  // À chaque chapitre : le bouton n'apparaît que pour un spécimen qui a ses stades
+  function maj(spec) {
+    const s = spec && SPECS[spec], avec = !!(s && s.stades);
+    if (spec !== id || !avec) fermer(true);
+    gsap.killTweensOf(boite);
+    zone.classList.toggle('a-evo', avec);
+    if (!avec) {
+      if (id !== null) gsap.to(boite, { autoAlpha: 0, duration: .2, onComplete: () => { boite.hidden = true; } });
+      id = null;
+      return;
+    }
+    if (spec !== id) {
+      id = spec; etape = -1; dernier = ''; strate = -1;
+      etapesEl.innerHTML = s.stades.noms.map(n => `<li>${n}</li>`).join('');
+      titreEl.textContent = `${s.nom} · la mue en mouvement`;
+      voir.setAttribute('aria-label', `Voir l'évolution du spécimen en vidéo : ${s.stades.noms.join(', puis ')}`);
+      video.setAttribute('aria-label', `Vidéo de la mue : ${s.stades.noms.join(', puis ').toLowerCase()}`);
+      charger(s);
+      boite.hidden = false;
+      gsap.fromTo(boite, { autoAlpha: 0 }, { autoAlpha: 1, duration: .3, delay: reduit ? 0 : .6 });
+    } else if (boite.hidden) {
+      boite.hidden = false;
+      gsap.to(boite, { autoAlpha: 1, duration: .3 });
+    }
+    // Arrivé depuis le bouton de la section des stades : l'encart s'ouvre une fois le spécimen posé
+    if (aJouer === spec) { aJouer = null; gsap.delayedCall(reduit ? 0 : 1.2, () => { if (id === spec) ouvrir(); }); }
+  }
+
+  voir.addEventListener('click', ouvrir);
+  revoir.addEventListener('click', ouvrir);
+  fermerBt.addEventListener('click', () => fermer());
+  voile.addEventListener('click', () => fermer());
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ouvert) fermer(); });
+  return { maj, ouvrir, arreter: () => fermer(true), demander: spec => { aJouer = spec; }, actif: () => ouvert };
+})();
+
+/* ---------- Chapitres ---------- */
+const etat = $('#etat');
+const chapitres = $$('main > section');
+/* Le fond de la page (papier ou bleu) suit la section qui passe sous l'en-tête, pas celle du milieu de l'écran.
+   La page de fin peint elle-même son bleu (CSS : section[data-fond="encre"]) et monte comme une feuille ;
+   l'en-tête ne vire qu'une fois l'Index sorti de l'écran. Avant, toute la page virait au milieu du passage :
+   le tableau de l'Index se retrouvait sur le bleu, « Vivant » apparaissait en bleu puis s'inversait,
+   et à mi-fondu le texte et le fond avaient la même couleur. */
+function poserFond(sec) {
+  const fond = sec.dataset.fond || 'papier';
+  if (document.body.dataset.fond === fond) return;
+  document.body.dataset.fond = fond;
+  const c = fond === 'encre' ? PAPIER : DESSIN;
+  gsap.to(TEINTE, { r: c[0], g: c[1], b: c[2], duration: reduit ? 0 : .4, ease: 'power2.out', overwrite: 'auto', onUpdate: rendu.marquer, onComplete: rendu.marquer });
+}
+const teteEl = $('.tete');
+const basTete = () => teteEl.offsetHeight || 56;
+chapitres.forEach(sec => ScrollTrigger.create({
+  trigger: sec, start: () => `top ${basTete()}px`, end: () => `bottom ${basTete()}px`,
+  onEnter: () => poserFond(sec), onEnterBack: () => poserFond(sec)
+}));
+function activer(sec) {
+  fermerDetail(true);
+  document.body.dataset.cote = sec.dataset.cote || 'g';
+  etat.textContent = sec.dataset.etat || '';
+  const spec = sec.dataset.spec;
+  document.body.dataset.scene = spec ? 'on' : 'off';
+  vuesEl.hidden = !spec;
+  if (spec) {
+    figNum = sec.dataset.fig || '00';
+    if (spec === courant) { legende(SPECS[spec]); jauge(SPECS[spec].strates); }
+    montrer(spec);
+    prechargerDetails(spec);
+  }
+  evolution.maj(spec || null);
+}
+chapitres.forEach(sec => ScrollTrigger.create({
+  trigger: sec, start: 'top 50%', end: 'bottom 50%',
+  onEnter: () => activer(sec), onEnterBack: () => activer(sec)
+}));
+
+/* ---------- Sommaire et liens ---------- */
+const dlg = $('#sommaire');
+$('#sommaire-liste').innerHTML = chapitres.map(sec => {
+  const n = sec.id.slice(1);
+  return `<li><button type="button" data-aller="${sec.id}"><span class="mono">${n}</span><span class="t">${sec.dataset.etat}</span></button></li>`;
+}).join('');
+$('#ouvrir-sommaire').addEventListener('click', () => { dlg.showModal(); lenis && lenis.stop(); });
+$('#fermer-sommaire').addEventListener('click', () => dlg.close());
+dlg.addEventListener('close', () => lenis && lenis.start());
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-aller]'); if (!el) return;
+  e.preventDefault();
+  const depuisSommaire = dlg.open;
+  if (depuisSommaire) dlg.close();
+  // Un lien qui demande l'évolution d'un spécimen : on y va d'un coup, puis l'animation part
+  if (el.dataset.evo) evolution.demander(el.dataset.evo);
+  aller(el.dataset.aller, depuisSommaire || !!el.dataset.evo);
+});
+
+/* ---------- La fiche de chaque spécimen ----------
+   Sous le texte de chaque chapitre, les quatre mesures de SPECS, toujours dans le même ordre */
+$$('.chap[data-spec]').forEach(sec => {
+  const s = SPECS[sec.dataset.spec]; if (!s) return;
+  const dl = document.createElement('dl');
+  dl.className = 'fiche'; dl.dataset.rev = '2';
+  dl.innerHTML = [['Stade', STADES[s.stade]], ['Strates', fmt(s.strates)], ['Épaisseur', epaisseur(s.ep)], ['Longueur', longueur(s.lon)]]
+    .map(([t, v]) => `<div><dt class="mono">${t}</dt><dd>${v}</dd></div>`).join('');
+  $('.texte', sec).append(dl);
+});
+
+/* ---------- Les apparitions ----------
+   Chaque section monte en place une seule fois, au premier passage, en une vague :
+   le titre d'abord et de plus loin, puis le reste, de plus en plus près et de plus en plus vite.
+   Dans les chapitres, le grand chiffre attend d'être à l'écran : il apparaît et compte à ce moment-là. */
+const VAGUE = { delai: [0, .12, .22, .3, .36], dist: [24, 16, 12, 8, 8], duree: [.8, .7, .6, .6, .6] };
+function vague(els) {
+  const tl = gsap.timeline();
+  const temps = [...new Set(els.map(e => +e.dataset.rev))].sort((a, b) => a - b);
+  temps.forEach((t, i) => {
+    const k = Math.min(i, 4), lot = els.filter(e => +e.dataset.rev === t);
+    tl.fromTo(lot, { opacity: 0, y: VAGUE.dist[k] },
+      { opacity: 1, y: 0, duration: VAGUE.duree[k], ease: 'power3.out', stagger: .08, clearProps: 'transform' }, VAGUE.delai[k]);
+  });
+  return tl;
+}
+function preparerApparitions() {
+  window.apparitionsPretes = true;
+  const anime = document.documentElement.classList.contains('anim-on');
+  chapitres.forEach(sec => {
+    const els = $$('[data-rev]', sec);
+    if (!els.length) return;
+    const chiffre = sec.classList.contains('chap') ? $('.chiffre-bloc', sec) : null;
+    // Un bloc marqué data-rev-bloc, loin sous le haut de sa section, a sa propre vague quand il arrive
+    const blocs = $$('[data-rev-bloc]', sec);
+    const reste = els.filter(e => e !== chiffre && !blocs.some(b => b.contains(e)));
+    const compte = () => { const c = chiffre && $('.chiffre[data-valeur]', chiffre); if (c) compter(c); };
+    if (!anime) { compte(); return; }
+    ScrollTrigger.create({ trigger: sec, start: sec.classList.contains('chap') ? 'top 80%' : 'top 75%', once: true, onEnter: () => vague(reste) });
+    if (chiffre) ScrollTrigger.create({ trigger: sec, start: 'top 25%', once: true, onEnter: () => { vague([chiffre]); compte(); } });
+    blocs.forEach(b => ScrollTrigger.create({ trigger: b, start: 'top 80%', once: true, onEnter: () => vague($$('[data-rev]', b)) }));
+  });
+  // Les stades : la barre de répartition se remplit de gauche à droite
+  const pile = $('.barre-pile');
+  if (pile && anime) {
+    const parts = [...pile.children];
+    gsap.set(parts, { scaleX: 0 });
+    ScrollTrigger.create({ trigger: pile, start: 'top 85%', once: true,
+      onEnter: () => gsap.to(parts, { scaleX: 1, duration: .7, ease: 'power3.out', stagger: .12, delay: .2, clearProps: 'transform' }) });
+  }
+}
+
+/* ---------- La vitrine ----------
+   Les huit spécimens sur un carrousel en perspective, vu depuis le centre d'un cylindre de rayon R :
+   une carte à l'angle φ est vue à P·tan φ du centre de l'écran et grandit en 1/cos φ.
+   Le carrousel tourne doucement tout seul, s'arrête sous la souris, se tire à la souris ou au doigt,
+   et chaque nom reste au-dessus de sa carte. Un nom ou une carte mène au chapitre du spécimen. */
+const vitrine = (() => {
+  const ORDRE = Object.keys(SPECS).sort((a, b) => SPECS[a].chap.localeCompare(SPECS[b].chap));   // l'ordre du récit
+  const N = ORDRE.length, SL = 480, SH = 320;                       // la carte avant la perspective : 3 sur 2, comme les planches
+  const boite = $('#carrousel'), anneau = $('#anneau'), liste = $('#noms');
+  anneau.innerHTML = ORDRE.map((id, i) => {
+    const s = SPECS[id];
+    return `<div class="carte" data-i="${i}" aria-hidden="true" style="width:${SL}px;height:${SH}px;margin:${-SH / 2}px 0 0 ${-SL / 2}px"><img src="assets/${s.img}.png" alt="" draggable="false" decoding="async"></div>`;
+  }).join('');
+  liste.innerHTML = ORDRE.map((id, i) => {
+    const s = SPECS[id];
+    return `<li><button type="button" data-i="${i}" data-aller="${s.chap}"><span class="mono">${s.code}</span><span class="t">${s.court}</span></button></li>`;
+  }).join('');
+  const cartes = [...anneau.children], items = [...liste.children], boutons = items.map(li => li.firstElementChild);
+  const E = { c: 0, montee: 0 };          // c : la carte au centre, en continu ; montee : l'apparition, de 0 à 1
+  let P = 400, pas = .35, R = 1000, Sc = 100, dessus = false, tire = null, actif = true, devant = -1;
+  const vit = $('#vitrine'), titreV = $('#vitrine-titre');
+
+  /* Une perspective douce : on ne voit l'anneau que jusqu'à 50° de part et d'autre, où une carte n'est vue
+     que 1,6 fois plus grande qu'au centre. La carte du centre est vue à P/R de sa taille ; P vient de la largeur
+     (le bord de l'écran tombe vers 45°), borné par la hauteur libre sous le titre, noms compris. */
+  const ANGLE_MAX = 50 * Math.PI / 180, AGRANDI = 1 / Math.cos(ANGLE_MAX);
+  function mesurer() {
+    const W = boite.clientWidth || innerWidth, etroit = W < 760, cs = getComputedStyle(vit);
+    pas = (etroit ? 32 : 22) * Math.PI / 180;
+    const libre = vit.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - titreV.offsetHeight - (parseFloat(cs.rowGap) || 0) - 8;
+    P = Math.min(W * (etroit ? .72 : .5), Math.max(140, (libre - 120) / AGRANDI * SL * 1.1 / (SH * pas)));
+    R = SL * 1.1 / pas;                                               // un dixième de carte entre deux cartes
+    Sc = SH * P / R;
+    boite.style.height = Math.round(AGRANDI * Sc + 120) + 'px';
+    boite.style.perspective = P + 'px';
+  }
+  // Le décalage d'une carte par rapport au centre, en cartes, dans [-N/2, N/2) : le carrousel boucle
+  const decalage = (i, c) => { const o = ((i - c) % N + N) % N; return o >= N / 2 ? o - N : o; };
+
+  function poser() {
+    let proche = 9, idx = -1;
+    cartes.forEach((el, i) => {
+      const o = decalage(i, E.c), phi = o * pas, a = Math.abs(phi);
+      // Les cartes arrivent du centre vers les bords, en montant
+      const m = Math.min(1, Math.max(0, E.montee * 1.5 - Math.abs(o) * .12)), e = 1 - Math.pow(1 - m, 3);
+      const fondu = Math.min(1, Math.max(0, (.942 - a) / .244)) * e;   // s'efface entre 40° et 54° : les cartes du bord restent à demi présentes
+      if (fondu <= 0) el.style.visibility = 'hidden';
+      else {
+        el.style.visibility = '';
+        el.style.opacity = fondu;
+        el.style.transform = `translateY(${((1 - e) * 90).toFixed(1)}px) translateZ(${P}px) rotateY(${-phi}rad) translateZ(${-R}px)`;
+      }
+      // Le nom se pose juste au-dessus de sa carte : à l'angle φ, elle est vue 1/cos φ fois plus grande
+      const li = items[i], f = Math.max(-1.45, Math.min(1.45, phi)), g = P / (R * Math.cos(f));
+      const haut = -SH / 2 * g + (1 - e) * 90 * g;
+      li.style.opacity = fondu;
+      li.style.transform = `translate(calc(${(P * Math.tan(f)).toFixed(1)}px - 50%), calc(${(haut - 10).toFixed(1)}px - 100%))`;
+      li.style.pointerEvents = fondu > .3 ? '' : 'none';
+      if (Math.abs(o) < proche) { proche = Math.abs(o); idx = i; }
+    });
+    if (idx !== devant) {
+      devant = idx;
+      boutons.forEach((b, i) => { if (i === idx) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    }
+  }
+
+  // Amène une carte au centre par le plus court chemin
+  const amener = i => gsap.to(E, { c: E.c + decalage(i, E.c), duration: reduit ? 0 : .7, ease: 'power3.out', overwrite: 'auto' });
+  const viser = i => cartes.forEach((el, j) => el.classList.toggle('vise', j === i));
+
+  gsap.ticker.add((t, dt) => {
+    if (!actif) return;
+    if (!dessus && !tire && !reduit && E.montee >= 1 && !gsap.isTweening(E)) E.c += Math.min(dt, 50) / 1000 * .05;
+    poser();
+  });
+  ScrollTrigger.create({ trigger: '#vitrine', start: 'top bottom', end: 'bottom top', onToggle: s => { actif = s.isActive; } });
+
+  [boite, liste].forEach(el => {
+    el.addEventListener('pointerenter', () => { dessus = true; });
+    el.addEventListener('pointerleave', () => { dessus = false; viser(-1); });
+  });
+  liste.addEventListener('pointerover', e => { const b = e.target.closest('button'); viser(b ? +b.dataset.i : -1); });
+  liste.addEventListener('focusin', e => { const b = e.target.closest('button'); if (b) { viser(+b.dataset.i); amener(+b.dataset.i); } });
+  liste.addEventListener('focusout', () => viser(-1));
+
+  // Tirer pour tourner ; un appui sans glisser ouvre le chapitre de la carte
+  boite.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    gsap.killTweensOf(E, 'c');
+    tire = { x: e.clientX, c: E.c, t: performance.now(), v: 0, bouge: false, carte: e.target.closest('.carte') };
+  });
+  boite.addEventListener('pointermove', e => {
+    if (!tire) return;
+    const dx = e.clientX - tire.x;
+    // La capture ne commence qu'au glissement : un simple clic sur un nom reste un clic sur ce nom
+    if (Math.abs(dx) > 6 && !tire.bouge) { tire.bouge = true; boite.classList.add('tire'); try { boite.setPointerCapture(e.pointerId); } catch (er) {} }
+    if (!tire.bouge) return;
+    const nc = tire.c - dx / (P * Math.tan(pas)), now = performance.now();
+    tire.v = (nc - E.c) / Math.max(8, now - tire.t) * 1000; tire.t = now;
+    E.c = nc;
+  });
+  const lacher = e => {
+    if (!tire) return;
+    const t = tire; tire = null;
+    boite.classList.remove('tire');
+    if (!t.bouge) { if (t.carte && e.type === 'pointerup') aller(SPECS[ORDRE[+t.carte.dataset.i]].chap); return; }
+    gsap.to(E, { c: Math.round(E.c + t.v * .3), duration: reduit ? 0 : .9, ease: 'power3.out' });
+  };
+  boite.addEventListener('pointerup', lacher);
+  boite.addEventListener('pointercancel', lacher);
+  addEventListener('resize', mesurer);
+
+  mesurer(); poser();
+  return {
+    // L'arrivée : l'anneau tourne d'une carte et demie en se posant, les cartes montent du centre vers les bords
+    entrer(anime = true) {
+      mesurer();
+      if (!anime || reduit) { E.montee = 1; poser(); return; }
+      gsap.fromTo(E, { c: -1.5 }, { c: 0, duration: 1.7, ease: 'power3.out' });
+      gsap.fromTo(E, { montee: 0 }, { montee: 1, duration: 1.4, ease: 'none' });
+    }
+  };
+})();
+
+/* ---------- L'ouverture ----------
+   Le titre naît de l'encre comme un spécimen pendant la mue : même bruit, même déplacement, même flou,
+   même seuil, appliqués au titre dessiné sur une toile, en plein écran. Il tient un instant, l'encre bouge
+   à peine, puis il rétrécit et se pose à sa place dans la vitrine pendant que le carrousel arrive.
+   Sans carte graphique, il apparaît en fondu ; avec moins d'animations demandées, il ne se déplace pas.
+   Un défilement, une touche ou un clic l'envoient tout de suite à sa place. */
+const TITRE = `#version 300 es
+precision highp float;
+uniform sampler2D u_t;
+uniform vec2 u_taille, u_echelle;
+uniform float u_poids, u_depl, u_freq, u_temps;
+out vec4 sortie;
+${BRUIT}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, u_taille.y - gl_FragCoord.y) / u_echelle;   // en points, depuis le haut à gauche
+  vec2 n = p * u_freq + u_temps * vec2(0.11, 0.07);                          // le bruit dérive : l'encre reste vivante
+  vec2 d = vec2(fractal(n), fractal(n + vec2(37.1, 11.3))) - 0.5;
+  sortie = vec4(texture(u_t, (p + d * u_depl) * u_echelle / u_taille).a * u_poids, 0.0, 0.0, 1.0);
+}`;
+
+async function ouverture(apres) {
+  const racine = document.documentElement, voile = $('#intro'), pied = $('#intro-pied'), h1 = $('#vitrine-titre');
+  if (!racine.classList.contains('intro-on')) { voile.remove(); apres(true); return; }
+  window.ouverturePartie = true;
+  scrollTo(0, 0);
+  if (lenis) { lenis.scrollTo(0, { immediate: true }); lenis.stop(); }
+  gsap.set(h1, { opacity: 0 });
+  // Le titre est dessiné dans la police du site : on l'attend, une seconde et demie au plus
+  const famille = getComputedStyle(h1).fontFamily;
+  try { await Promise.race([document.fonts.load(`500 100px ${famille}`, 'La mue minérale'), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+
+  const ENCRE = [28, 99, 228];                     // --encre, la couleur des titres du site
+  /* Le titre naît en papier sur le bleu plein ; en se posant, la page mue : le bleu s'efface, le titre passe au bleu */
+  const TEINTE_O = { r: PAPIER[0], g: PAPIER[1], b: PAPIER[2] };
+  const titre = document.createElement('canvas'), c2 = titre.getContext('2d');
+  const E = { poids: 0, k: 1, flou: BAVE.flou, depl: BAVE.depl, seuil: BAVE.seuil };
+  let W = 1, H = 1, dpr = 1, corps = 100, temps = 0;
+  let gl = null, P = null, tex = null, niveaux = [], toile = null, tl = null, sortie = false, fini = false;
+
+  /* Le titre, net, centré, sur deux lignes : « minérale » prend toute la largeur.
+     Les lignes sont posées comme le navigateur pose celles du titre de la vitrine (interligne 0,86,
+     ligne de base à mi-hauteur de l'interlignage), pour que l'un se change en l'autre sans saut. */
+  function poserTitre() {
+    W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    titre.width = Math.round(W * dpr); titre.height = Math.round(H * dpr);
+    const bord = Math.min(32, Math.max(16, W * .025));
+    c2.font = `500 100px ${famille}`;
+    if ('letterSpacing' in c2) c2.letterSpacing = '-4.5px';
+    corps = Math.min((W - 2 * bord) / c2.measureText('minérale').width * 100, (H - 128) / 1.72);
+    c2.font = `500 ${corps}px ${famille}`;
+    if ('letterSpacing' in c2) c2.letterSpacing = `${(-.045 * corps).toFixed(2)}px`;
+    const m = c2.measureText('minérale'), lh = .86 * corps;
+    const asc = m.fontBoundingBoxAscent || corps * .9, desc = m.fontBoundingBoxDescent || corps * .22;
+    const base = (lh - asc - desc) / 2 + asc, haut = H / 2 - lh;
+    c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c2.textAlign = 'center';
+    c2.fillStyle = `rgb(${PAPIER})`;
+    c2.fillText('La mue', W / 2, haut + base);
+    c2.fillText('minérale', W / 2, haut + lh + base);
+  }
+
+  function demarrerGL() {
+    if (reduit || /[?&]rendu=(svg|simple)/.test(location.search)) return;
+    const c = document.createElement('canvas');
+    const g = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
+    if (!g) return;
+    const shader = (type, txt) => { const s = g.createShader(type); g.shaderSource(s, txt); g.compileShader(s); return s; };
+    const vert = shader(g.VERTEX_SHADER, VERT);
+    const programme = (frag, noms) => {
+      const p = g.createProgram();
+      g.attachShader(p, vert); g.attachShader(p, shader(g.FRAGMENT_SHADER, frag));
+      g.linkProgram(p);
+      const loc = {};
+      noms.forEach(n => { loc[n] = g.getUniformLocation(p, 'u_' + n); });
+      return { p, loc };
+    };
+    const prog = {
+      source: programme(TITRE, ['t', 'taille', 'echelle', 'poids', 'depl', 'freq', 'temps']),
+      flou: programme(FLOU, ['src', 'pas', 'sigma']),
+      final: programme(FINAL, ['src', 'taille', 'k', 'seuil', 'teinte'])
+    };
+    for (const n in prog) if (!g.getProgramParameter(prog[n].p, g.LINK_STATUS)) { console.warn(g.getProgramInfoLog(prog[n].p)); return; }
+    g.useProgram(prog.source.p); g.uniform1i(prog.source.loc.t, 0);
+    g.useProgram(prog.flou.p); g.uniform1i(prog.flou.loc.src, 0);
+    g.useProgram(prog.final.p); g.uniform1i(prog.final.loc.src, 0);
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); finir(); });
+    tex = g.createTexture();
+    gl = g; P = prog; toile = c;
+  }
+
+  // Le titre envoyé à la carte graphique (sa transparence seulement), et les surfaces de travail du flou
+  function preparerGL() {
+    const g = gl;
+    toile.width = titre.width; toile.height = titre.height;
+    g.bindTexture(g.TEXTURE_2D, tex);
+    g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, g.ALPHA, g.UNSIGNED_BYTE, titre);
+    if (g.getError() !== g.NO_ERROR) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, titre);
+    g.generateMipmap(g.TEXTURE_2D);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    niveaux.forEach(N => [N.a, N.b].forEach(s => { g.deleteFramebuffer(s.fbo); g.deleteTexture(s.tex); }));
+    const surface = (w, h) => {
+      const t = g.createTexture();
+      g.bindTexture(g.TEXTURE_2D, t);
+      g.texStorage2D(g.TEXTURE_2D, 1, g.R8, w, h);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+      g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+      const fbo = g.createFramebuffer();
+      g.bindFramebuffer(g.FRAMEBUFFER, fbo);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0);
+      return { tex: t, fbo };
+    };
+    niveaux = [1, .5, .25].map(k => {
+      const w = Math.max(1, Math.round(toile.width * k)), h = Math.max(1, Math.round(toile.height * k));
+      return { w, h, a: surface(w, h), b: surface(w, h) };
+    });
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+
+  // Les quatre passes de la mue : source déplacée, flou horizontal, flou vertical, seuil teinté
+  function dessiner() {
+    const g = gl, sd = E.flou * dpr, N = niveaux[sd > 5 ? 2 : sd > 2 ? 1 : 0];
+    let u = P.source.loc;
+    g.useProgram(P.source.p);
+    g.bindFramebuffer(g.FRAMEBUFFER, N.a.fbo);
+    g.viewport(0, 0, N.w, N.h);
+    g.activeTexture(g.TEXTURE0);
+    g.bindTexture(g.TEXTURE_2D, tex);
+    g.uniform2f(u.taille, N.w, N.h);
+    g.uniform2f(u.echelle, N.w / W, N.h / H);
+    g.uniform1f(u.poids, E.poids);
+    g.uniform1f(u.depl, E.depl);
+    g.uniform1f(u.freq, .045 * Math.min(1, Math.max(.35, 120 / corps)));
+    g.uniform1f(u.temps, temps);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    u = P.flou.loc;
+    g.useProgram(P.flou.p);
+    g.uniform1f(u.sigma, Math.max(E.flou * N.w / W, .3));
+    g.bindFramebuffer(g.FRAMEBUFFER, N.b.fbo); g.bindTexture(g.TEXTURE_2D, N.a.tex);
+    g.uniform2f(u.pas, 1 / N.w, 0);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    g.bindFramebuffer(g.FRAMEBUFFER, N.a.fbo); g.bindTexture(g.TEXTURE_2D, N.b.tex);
+    g.uniform2f(u.pas, 0, 1 / N.h);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    u = P.final.loc;
+    g.useProgram(P.final.p);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.viewport(0, 0, toile.width, toile.height);
+    g.bindTexture(g.TEXTURE_2D, N.a.tex);
+    g.uniform2f(u.taille, toile.width, toile.height);
+    g.uniform1f(u.k, E.k);
+    g.uniform1f(u.seuil, E.seuil);
+    g.uniform3f(u.teinte, TEINTE_O.r / 255, TEINTE_O.g / 255, TEINTE_O.b / 255);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+  }
+  const boucle = t => { temps = t; dessiner(); };
+
+  // Le titre rétrécit et se pose sur celui de la vitrine ; le voile s'efface, le carrousel arrive
+  function deplacer(vite) {
+    if (sortie) return;
+    sortie = true;
+    if (tl) tl.kill();
+    voile.style.pointerEvents = 'none';
+    const el = gl ? toile : titre, r = h1.getBoundingClientRect();
+    const t = gsap.timeline({ onComplete: finir });
+    t.to(pied, { opacity: 0, duration: .25, ease: 'power2.in' }, 0);
+    if (reduit) {
+      t.to(el, { opacity: 0, duration: .4 }, 0)
+       .to(voile, { backgroundColor: 'rgba(28, 99, 228, 0)', duration: .4 }, 0)
+       .to(h1, { opacity: 1, duration: .4 }, 0)
+       .add(() => apres(false), 0);
+      return;
+    }
+    if (gl) t.to(E, { poids: 1, depl: BAVE.depl, seuil: BAVE.seuil, duration: .4, ease: 'power2.out' }, 0)
+             .to(E, { flou: Math.max(BAVE.flou, corps * .012), duration: .4, ease: 'power2.in' }, 0)
+             .to(E, { flou: BAVE.flou, duration: .7, ease: 'power2.out' }, .45);
+    t.to(el, {
+        x: r.left + r.width / 2 - W / 2, y: r.top + r.height / 2 - H / 2,
+        scale: parseFloat(getComputedStyle(h1).fontSize) / corps,
+        duration: 1.15, ease: 'power3.inOut'
+      }, 0)
+     .to(voile, { backgroundColor: 'rgba(28, 99, 228, 0)', duration: .7, ease: 'power2.inOut' }, .3)
+     .to(TEINTE_O, { r: ENCRE[0], g: ENCRE[1], b: ENCRE[2], duration: .7, ease: 'power2.inOut' }, .3)
+     .add(() => apres(true), .5)
+     .to(h1, { opacity: 1, duration: .3, ease: 'none' }, 1.0)
+     .to(el, { opacity: 0, duration: .3, ease: 'none' }, 1.05);
+    if (vite) t.timeScale(1.5);
+  }
+
+  function finir() {
+    if (fini) return;
+    fini = true;
+    gsap.ticker.remove(boucle);
+    removeEventListener('wheel', passer); removeEventListener('touchmove', passer);
+    removeEventListener('keydown', touche); removeEventListener('resize', redim);
+    if (gl) { const x = gl.getExtension('WEBGL_lose_context'); gl = null; if (x) x.loseContext(); }
+    voile.remove();
+    gsap.set(h1, { clearProps: 'opacity' });
+    racine.classList.remove('intro-on');
+    if (lenis) lenis.start();
+    ScrollTrigger.refresh();
+  }
+
+  const passer = () => deplacer(true);
+  const touche = e => { if (!['Tab', 'Shift', 'Alt', 'Control', 'Meta'].includes(e.key)) passer(); };
+  const redim = () => { if (sortie) return; poserTitre(); if (gl) preparerGL(); };
+  addEventListener('wheel', passer, { passive: true });
+  addEventListener('touchmove', passer, { passive: true });
+  addEventListener('keydown', touche);
+  addEventListener('resize', redim);
+  voile.addEventListener('click', passer);
+
+  demarrerGL();
+  poserTitre();
+  if (gl) {
+    preparerGL();
+    voile.prepend(toile);
+    // L'encre part d'un nuage flou, épais, très déplacé, puis se resserre en lettres
+    Object.assign(E, { poids: 0, k: 1, flou: corps * .075, depl: corps * .07, seuil: 7 });
+    gsap.ticker.add(boucle);
+  } else {
+    voile.prepend(titre);
+    gsap.set(titre, { opacity: 0 });
+  }
+  tl = gsap.timeline({ delay: .25 });
+  if (gl) tl.to(E, { poids: 1, duration: 1.1, ease: 'power2.out' }, 0)
+            .to(E, { flou: BAVE.flou, depl: BAVE.depl, seuil: BAVE.seuil, duration: 1.3, ease: 'power3.out' }, .45);
+  else tl.to(titre, { opacity: 1, duration: reduit ? .3 : .8, ease: 'power2.out' }, 0);
+  tl.to(pied, { opacity: 1, duration: .5, ease: 'power2.out' }, gl ? 1.2 : .4)
+    .call(() => deplacer(false), null, gl ? 3.3 : 2.4);
+}
+
+/* ---------- Départ ---------- */
+function replacer() {
+  fermerDetail(true);
+  rendu.redimensionner();
+  if (!courant) return;
+  const s = SPECS[courant];
+  legende(s); poserEtiquettes(s, true);
+}
+let attente;
+addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(replacer, 150); });
+document.fonts && document.fonts.ready.then(() => ScrollTrigger.refresh());
+const debut = chapitres.find(sec => { const r = sec.getBoundingClientRect(); return r.bottom > innerHeight / 2; }) || chapitres[0];
+// L'accueil n'a pas de spécimen : le premier dessin naîtra de l'encre au lieu d'être posé d'un coup
+if (!debut.dataset.spec) premier = false;
+preparerApparitions();
+poserFond(chapitres.find(sec => sec.getBoundingClientRect().bottom > basTete()) || chapitres[0]);
+activer(debut);
+// Le chapitre affiché passe en premier, puis les autres dessins dans l'ordre du récit
+rendu.precharger([...new Set($$('[data-spec]').map(sec => sec.dataset.spec))].filter(id => SPECS[id]));
+ouverture(vitrine.entrer);
+})();
+</script>
+</body>
+</html>
